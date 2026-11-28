@@ -1,0 +1,39 @@
+[project]
+name = "svetrix-strategy-lab"
+version = "0.1.0"
+description = "Svetrix research zone: hypotheses, experiments, run registry and manifests."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "svetrix-core",
+  "pyyaml>=6",
+]
+
+[project.scripts]
+svetrix-lab = "svetrix_lab.cli:main"
+
+[tool.uv.sources]
+svetrix-core = { git = "https://github.com/svetra-lab/svetrix-core", tag = "v0.1.0" }
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/svetrix_lab"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
