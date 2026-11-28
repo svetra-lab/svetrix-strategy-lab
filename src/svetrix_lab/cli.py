@@ -1,0 +1,73 @@
+"""Command line: register hypotheses, run experiments, reproduce runs, list trials."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from svetrix_core.common.errors import SvetrixError
+
+from svetrix_lab.formats import load_hypothesis
+from svetrix_lab.registry import Registry
+from svetrix_lab.runner import reproduce, run_experiment
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="svetrix-lab", description=__doc__)
+    parser.add_argument("--registry", default="registry.sqlite", help="registry database path")
+    parser.add_argument("--runs-dir", default="runs", help="where run folders are written")
+    parser.add_argument("--repo", default=".", help="repository root recorded in manifests")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    hyp = sub.add_parser("hypothesis", help="hypothesis commands")
+    hyp_sub = hyp.add_subparsers(dest="action", required=True)
+    reg = hyp_sub.add_parser("register", help="pre-register a hypothesis file")
+    reg.add_argument("file")
+
+    run = sub.add_parser("run", help="run an experiment config")
+    run.add_argument("config")
+
+    rep = sub.add_parser("reproduce", help="re-run a recorded run and compare")
+    rep.add_argument("run_dir")
+    rep.add_argument("--snapshot", help="use this data folder instead of the recorded one")
+
+    trials = sub.add_parser("trials", help="list every trial for a hypothesis")
+    trials.add_argument("hypothesis_id")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        registry = Registry(args.registry)
+        if args.command == "hypothesis":
+            hypothesis = load_hypothesis(args.file)
+            created = registry.register_hypothesis(hypothesis)
+            print(f"{'registered' if created else 'already registered'} {hypothesis.id}")
+        elif args.command == "run":
+            manifest = run_experiment(
+                args.config,
+                registry=registry,
+                runs_dir=Path(args.runs_dir),
+                repo_root=Path(args.repo),
+            )
+            print(
+                f"run {manifest.run_id} trial {manifest.trial_counter} "
+                f"result {manifest.result_hash} dirty={manifest.dirty}"
+            )
+        elif args.command == "reproduce":
+            report = reproduce(args.run_dir, snapshot_override=args.snapshot)
+            print(("REPRODUCED: " if report.ok else "NOT REPRODUCED: ") + report.detail)
+            for name, passed in report.checks.items():
+                print(f"  {name}: {'ok' if passed else 'FAILED'}")
+            return 0 if report.ok else 1
+        elif args.command == "trials":
+            rows = registry.trials(args.hypothesis_id)
+            print(f"{args.hypothesis_id}: {len(rows)} trial(s) counted")
+            for row in rows:
+                print(f"  #{row['trial_number']} {row['run_id']} {row['status']}")
+    except SvetrixError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 0
