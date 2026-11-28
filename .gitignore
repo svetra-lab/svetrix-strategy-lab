@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+
+# Public repository rules (ADR-007): never commit data, secrets or account details
+.env
+.env.*
+*.pem
+*.key
+*.parquet
+*.duckdb
+*.sqlite
+*.sqlite3
+*.db
+data/
+runs/
+secrets/
+!*.enc.yaml
+!*.enc.json
