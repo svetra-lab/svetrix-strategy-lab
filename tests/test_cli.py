@@ -12,7 +12,11 @@ def _init_repo(path):
         "PATH": "/usr/bin:/bin:/opt/homebrew/bin",
         "HOME": str(path),
     }
-    for args in (["init", "-q"], ["add", "."], ["-c", "commit.gpgsign=false", "commit", "-qm", "x"]):
+    for args in (
+        ["init", "-q"],
+        ["add", "."],
+        ["-c", "commit.gpgsign=false", "commit", "-qm", "x"],
+    ):
         subprocess.run(["git", "-C", str(path), *args], check=True, capture_output=True, env=env)
 
 

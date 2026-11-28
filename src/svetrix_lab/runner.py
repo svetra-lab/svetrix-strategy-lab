@@ -88,7 +88,9 @@ class ReproduceReport:
     detail: str
 
 
-def reproduce(run_dir: str | Path, *, snapshot_override: str | Path | None = None) -> ReproduceReport:
+def reproduce(
+    run_dir: str | Path, *, snapshot_override: str | Path | None = None
+) -> ReproduceReport:
     """Re-run a recorded experiment and check that every input and the outcome are identical."""
     base = Path(run_dir)
     manifest = RunManifest.read(base / MANIFEST)  # also checks the manifest's own integrity

@@ -53,7 +53,11 @@ def test_config_rejects_code_tags(workspace):
 
 @pytest.mark.parametrize(
     ("old", "new"),
-    [("seed: 7", "seed: 'x'"), ("seed: 7", "seed: true"), ("params:\n  bootstrap: 50", "params: 3")],
+    [
+        ("seed: 7", "seed: 'x'"),
+        ("seed: 7", "seed: true"),
+        ("params:\n  bootstrap: 50", "params: 3"),
+    ],
 )
 def test_invalid_config_is_rejected(workspace, old, new):
     p = workspace / "E-001.yaml"

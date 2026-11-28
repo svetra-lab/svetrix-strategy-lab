@@ -61,4 +61,6 @@ def get_experiment(name: str) -> Callable[[dict[str, Any], int, Path], Experimen
     try:
         return EXPERIMENTS[name]
     except KeyError:
-        raise ExperimentError(f"unknown experiment {name!r}; known: {sorted(EXPERIMENTS)}") from None
+        raise ExperimentError(
+            f"unknown experiment {name!r}; known: {sorted(EXPERIMENTS)}"
+        ) from None
