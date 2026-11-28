@@ -1,0 +1,7 @@
+hypothesis_id: H-000
+experiment: trivial_mean
+seed: 7
+params:
+  bootstrap: 200
+data_snapshot: snapshot
+cost_model_version: none

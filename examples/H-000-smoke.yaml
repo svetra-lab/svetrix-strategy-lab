@@ -1,0 +1,9 @@
+# A smoke-test hypothesis that proves the plumbing. It makes no trading claim.
+id: H-000
+statement: The mean of the example numbers is reproducible from the manifest.
+mechanism: Arithmetic on a fixed, hashed data snapshot with a seeded bootstrap.
+metric: mean
+test: Re-run from the manifest and compare the outcome hash.
+min_sample: 8
+data_split: none (smoke test, no out-of-sample claim)
+expected_sign: none
