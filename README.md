@@ -8,10 +8,10 @@ The research zone of Svetrix: hypotheses, pre-registered experiment configs, a r
 - **Depends on:** pinned releases of `svetrix-core` (and later `svetrix-options-engine`).
 - **No order path:** nothing here places or can place an order. No broker or deployment credential belongs here.
 - **Specification:** `svetrix-docs/repository-specifications/svetrix-strategy-lab.md` in the owner's documentation vault (Quant-Journal).
-- **Licence:** none granted. The code is public to read, and all rights are reserved until the owner chooses a licence.
+- **Licence:** MIT, see [LICENSE](LICENSE). The repository is private (owner decision), so the licence matters only if it is ever shared.
 
-## Public-repository rules
-This repository is public. It must never contain secrets, tokens, account details, real P&L, or recorded market or broker data. A local pre-commit hook (`.githooks/`, enabled by `scripts/setup-dev.sh`) enforces this. Everything an agent writes here is world-readable, including failed experiments.
+## Repository rules
+This repository is private (owner decision, 2026-11-28), but the rules below stay in force in case it is ever shared. It must never contain secrets, tokens, account details, real P&L, or recorded market or broker data. A local pre-commit hook (`.githooks/`, enabled by `scripts/setup-dev.sh`) enforces this. Everything an agent writes here is world-readable, including failed experiments.
 
 ## Using it
 ```sh
