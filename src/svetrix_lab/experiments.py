@@ -1,0 +1,64 @@
+"""The closed set of experiments a config may name. Configs choose from this table by name."""
+
+from __future__ import annotations
+
+import random
+import statistics
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from svetrix_core.common.errors import SvetrixError
+
+
+class ExperimentError(SvetrixError):
+    """An experiment name is unknown or its inputs are invalid."""
+
+
+@dataclass(frozen=True)
+class ExperimentResult:
+    metrics: dict[str, Any]
+    trade_count: int
+
+
+def trivial_mean(params: dict[str, Any], seed: int, snapshot: Path) -> ExperimentResult:
+    """Smoke-test experiment: the mean of numbers in a snapshot, plus a seeded bootstrap.
+
+    It exists to prove the manifest and reproduce machinery end to end. It is not a strategy and
+    makes no trading claim.
+    """
+    unknown = set(params) - {"bootstrap"}
+    if unknown:
+        raise ExperimentError(f"trivial_mean: unknown params {sorted(unknown)}")
+    n_boot = params.get("bootstrap", 200)
+    if isinstance(n_boot, bool) or not isinstance(n_boot, int) or n_boot < 1:
+        raise ExperimentError("trivial_mean: bootstrap must be a positive integer")
+    source = snapshot / "values.txt"
+    try:
+        values = [float(token) for token in source.read_text(encoding="utf-8").split()]
+    except (OSError, ValueError) as exc:
+        raise ExperimentError(f"trivial_mean: cannot read numbers from {source}: {exc}") from exc
+    if not values:
+        raise ExperimentError("trivial_mean: the snapshot holds no numbers")
+    rng = random.Random(seed)
+    boots = [statistics.fmean(rng.choices(values, k=len(values))) for _ in range(n_boot)]
+    metrics = {
+        "mean": statistics.fmean(values),
+        "bootstrap_mean": statistics.fmean(boots),
+        "bootstrap_stdev": statistics.pstdev(boots),
+        "n_values": len(values),
+    }
+    return ExperimentResult(metrics=metrics, trade_count=len(values))
+
+
+EXPERIMENTS: dict[str, Callable[[dict[str, Any], int, Path], ExperimentResult]] = {
+    "trivial_mean": trivial_mean,
+}
+
+
+def get_experiment(name: str) -> Callable[[dict[str, Any], int, Path], ExperimentResult]:
+    try:
+        return EXPERIMENTS[name]
+    except KeyError:
+        raise ExperimentError(f"unknown experiment {name!r}; known: {sorted(EXPERIMENTS)}") from None
