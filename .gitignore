@@ -19,8 +19,8 @@ build/
 *.sqlite
 *.sqlite3
 *.db
-data/
-runs/
-secrets/
+/data/
+/runs/
+/secrets/
 !*.enc.yaml
 !*.enc.json
