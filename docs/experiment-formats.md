@@ -54,3 +54,17 @@ Reads the index store written by `svetrix-data load-indices` (`data_snapshot: ~/
 - **Failure conditions (all must hold for a window to pass):** bottom, middle, top means rise in that order; the bootstrap interval of top minus bottom has its lower end above zero; top minus bottom stays above zero with the 5% largest forward-variance days removed; and it stays above zero when terciles come from the score one day earlier. The run passes only if develop and validate both pass.
 
 The metrics list both windows. A pass says the premium varies with state in this sample. It does not justify a trade. The secondary vertical-spread check in the hypothesis needs the cost model and is a separate experiment.
+
+## Experiment `vix_average_premium` (H-001)
+Descriptive: does India VIX squared exceed the realised variance of the next 21 trading days on average? Not a profit claim, because variance points are not rupees after costs, margin and exits. Config: `experiments/E-001.yaml`. One run is the single registered trial.
+
+| Param | Meaning |
+|---|---|
+| `block` | Bootstrap block length in decision days, default 21 (covers the overlap of the 21-day windows) |
+| `n_boot` | Bootstrap resamples, default 2000 |
+| `tail_share` | Share of the lowest gaps averaged as the left tail, default 0.05 |
+
+Fixed in code: the ADR-010 windows, the hold-out guard, the purge and the skip of days with no clean VIX close, exactly as for `vix_variance_premium`. Gap is VIX squared minus 252 over 21 times the sum of the next 21 squared daily log returns, times 10,000.
+
+**Failure conditions (all three must hold to pass):** the develop interval's lower end is above zero; the mean is positive in at least 4 of the 5 develop calendar years (2021 to 2025); the validation mean is above zero. The validation interval is reported but not required to exclude zero, since validation holds about 100 decisions. A statistic that does not exist is recorded as the text `undefined`. Also reported, not used to decide: median, share of negative days, left-tail mean, mean gap in volatility points, and the mean by year.
+
