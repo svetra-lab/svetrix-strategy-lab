@@ -68,3 +68,21 @@ Fixed in code: the ADR-010 windows, the hold-out guard, the purge and the skip o
 
 **Failure conditions (all three must hold to pass):** the develop interval's lower end is above zero; the mean is positive in at least 4 of the 5 develop calendar years (2021 to 2025); the validation mean is above zero. The validation interval is reported but not required to exclude zero, since validation holds about 100 decisions. A statistic that does not exist is recorded as the text `undefined`. Also reported, not used to decide: median, share of negative days, left-tail mean, mean gap in volatility points, and the mean by year.
 
+## Experiment `weekly_iron_condor` (H-003)
+A weekly NIFTY iron condor held to expiry, net of an assumed spread and every statutory charge. Configs: `experiments/E-003-a.yaml` (50-point wings) and `E-003-b.yaml` (100-point wings). Each run is one trial, so H-003 has 2 trials if each runs once.
+
+| Param | Meaning |
+|---|---|
+| `wing` | 50 or 100 points |
+| `n_boot` | Bootstrap resamples, default 2000 |
+| `delay_stress` | Also report the result with fills one bar later, default true. Reported, not used to decide |
+
+Fixed in code, as registered: entry on the first recorded session before expiry, decided at the close of the 09:20 IST bar and filled at the next bar's open; short strikes 1.25 times the at-the-money straddle from the put-call-parity forward; fills at the open plus the assumed half-spread, never a high or low; hold to expiry and settle against the expiry-day NIFTY 50 close; core cost model per order plus an exercise charge on an in-the-money long leg; one lot normalised to 65 units.
+
+**Passes only if all three hold:** the evaluation harness passes on develop (mean and median net above zero at the assumed spread and at a spread 20% worse), the bootstrap interval for the mean has its lower end above zero (block 4 weeks), and the validation mean is above zero. A report always carries `costs_verified` and `spread_is_assumed`. Costs are `false` while any rate row in the core table is not verified against a primary source (ADR-012), and the result must then not be called net of verified costs.
+
+**It never raises on the data.** A missing leg, an expiry with no settlement close or a thin sample becomes a counted skip or a failed verdict, because a raise would count as a trial. Bad parameters or an unreadable snapshot are caught by `svetrix-lab preflight <config>`, which counts nothing.
+
+### Inputs
+`svetrix-lab build-spread-table <depth_dir> --out <file>` builds the half-spread by option price band from recorded order-book depth (best bid and ask, sane books only). A band with fewer than 30 snapshots borrows the nearest populated one, the wider on a tie. `svetrix-lab prepare-weekly-snapshot` copies the candles, the NIFTY 50 closes and the spread table into one folder the manifest can hash. **It leaves out every row after 2025-12-31**, so the 2026 hold-out cannot reach the experiment. Build both outside every repository.
+
