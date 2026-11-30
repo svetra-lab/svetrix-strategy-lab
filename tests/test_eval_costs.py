@@ -43,3 +43,25 @@ def test_default_scenarios_match_the_agenda():
         "recorded_spread",
         "recorded_spread_120pct",
     ]
+
+
+def test_recorded_spread_adds_the_fills_own_fee():
+    fill = Fill("sell", 1_000_000, 1000, fee_paise=250)
+    assert recorded_spread(100).cost(fill) == 1250
+    assert recorded_spread(120).cost(fill) == 1200 + 250  # only the spread is stressed, not the fee
+    assert flat_bps(20).cost(fill) == 2000  # a flat level stands for the whole cost, fee ignored
+
+
+def test_fee_defaults_to_zero_and_is_validated():
+    from svetrix_lab.evaluation.records import parse_fill
+
+    assert parse_fill({"side": "buy", "value_paise": 5, "half_spread_paise": 1}).fee_paise == 0
+    assert (
+        parse_fill(
+            {"side": "buy", "value_paise": 5, "half_spread_paise": 1, "fee_paise": 7}
+        ).fee_paise
+        == 7
+    )
+    for bad in (-1, 1.5, True):
+        with pytest.raises(EvaluationError):
+            parse_fill({"side": "buy", "value_paise": 5, "half_spread_paise": 1, "fee_paise": bad})

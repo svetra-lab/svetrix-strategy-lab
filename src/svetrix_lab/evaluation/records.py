@@ -30,6 +30,7 @@ class Fill:
     side: str
     value_paise: int
     half_spread_paise: int | None
+    fee_paise: int = 0  # statutory charges and brokerage for this order, from the cost model
 
 
 @dataclass(frozen=True)
@@ -44,14 +45,24 @@ class Record:
 
 
 def parse_fill(raw: Any) -> Fill:
-    if not isinstance(raw, dict) or set(raw) - {"side", "value_paise", "half_spread_paise"}:
-        raise EvaluationError("a fill must be a mapping with side, value_paise, half_spread_paise")
+    if not isinstance(raw, dict) or set(raw) - {
+        "side",
+        "value_paise",
+        "half_spread_paise",
+        "fee_paise",
+    }:
+        raise EvaluationError(
+            "a fill is a mapping of side, value_paise, half_spread_paise and optional fee_paise"
+        )
     if raw.get("side") not in _SIDES:
         raise EvaluationError("fill side must be buy or sell")
     spread = raw.get("half_spread_paise")
     if spread is not None:
         spread = _int(spread, "fill half_spread_paise", minimum=0)
-    return Fill(raw["side"], _int(raw.get("value_paise"), "fill value_paise", minimum=0), spread)
+    fee = _int(raw.get("fee_paise", 0), "fill fee_paise", minimum=0)
+    return Fill(
+        raw["side"], _int(raw.get("value_paise"), "fill value_paise", minimum=0), spread, fee
+    )
 
 
 def parse_record(raw: Any) -> Record:
