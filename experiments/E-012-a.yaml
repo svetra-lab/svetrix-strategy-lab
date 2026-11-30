@@ -1,0 +1,12 @@
+# H-012 experiment, score vix_percentile_252. One of the two registered trials (hypotheses/H-012.yaml).
+# Developed on synthetic data only. The first real run is trial 1 or 2 of H-012 and every run counts.
+hypothesis_id: H-012
+experiment: vix_variance_premium
+seed: 12
+params:
+  score: vix_percentile_252
+  block: 5
+  n_boot: 2000
+  tail_trim: 0.05
+data_snapshot: ~/svetrix-data/store/index_daily
+cost_model_version: none
