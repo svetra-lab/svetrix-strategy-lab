@@ -1,0 +1,72 @@
+# Pre-registered 2026-12-01 (TKT-25), before any option price from the backfill was read.
+# Agenda row H-03 in svetrix-docs/10-strategy-research/research-agenda.md. H-16 is folded in as a
+# decomposition (see the test field) and the IV-rank filter is dropped (H-012 gave it no support).
+# The statement is the claim being tested (a positive net result). expected_sign is the architect's
+# prediction of what will be found, and it is negative.
+id: H-003
+statement: >
+  Selling a weekly NIFTY iron condor and holding it to expiry earns a positive expected net result
+  per trade, after an assumed bid-ask spread and every statutory charge, for one lot normalised to
+  65 units. Two arms are registered, a condor with 50-point wings and a condor with 100-point
+  wings, and each is judged on its own. An arm passes if, in the develop window, the mean and the
+  median net result are above zero at the assumed spread and at a spread 20% worse, the bootstrap
+  interval for the mean has its lower end above zero, and in the validation window the mean at the
+  assumed spread is above zero.
+mechanism: >
+  Short-dated index options are on average priced above the variance later realised (H-001 found
+  an average gap in the index variance), and a seller who also buys wings is paid for carrying
+  that risk with the loss capped. The reason can fail in several ways, and the prior is that it
+  does: the gap is small against costs (the H-10 cost floor puts a four-leg condor at roughly 7.5%
+  of its maximum loss per trade before any edge), the gap shrank in 2024 and 2025, the left tail is
+  more than five times the mean gap, wings give back part of the premium, and the SEBI base rate is
+  that most individual F&O traders lose. This tests whether anything is left after costs. It is not
+  expected to pass.
+metric: >
+  Net result per trade in rupees for one lot of 65 units: the settlement value of the position
+  minus entry premiums paid and received at assumed fills, minus every statutory charge. Reported
+  per arm: mean, median, win rate, worst trade, maximum drawdown of the cumulative result, and the
+  mean by calendar half-year. Judged with the evaluation harness (alpha 0.05, a spread 20% worse as
+  the stress, circular block bootstrap with block 4 weeks, 2000 resamples), with records at the
+  assumed spread. The random-entry control does not apply, because every week is traded.
+test: >
+  Universe: every weekly NIFTY expiry in the option backfill. A trade belongs to a window only if
+  its entry session and its expiry both fall inside the window (develop 2021-01-01 to 2025-06-30,
+  which in practice starts at the backfill's first expiry on 2024-01-04; validate 2025-07-01 to
+  2025-12-31; hold-out 2026-01-01 to 2026-11-30, locked until the owner confirms one run, D-071;
+  no 2026 row is read). Entry: the first of the recorded sessions before the expiry (the backfill
+  holds the last 5), decided at the close of the 09:20 IST one-minute bar and filled at the next
+  bar's open, never the same bar. Strikes: the forward is the at-the-money strike plus call close
+  minus put close at the 09:20 bar, using the strike where those two closes are nearest equal; the
+  straddle S is that strike's call close plus put close; the short put is the highest listed strike
+  at or below the forward minus 1.25 times S, the short call the lowest listed strike at or above
+  the forward plus 1.25 times S, and each long wing is 50 or 100 points beyond its short strike.
+  The 1.25, the 09:20 time and the first-session entry are single fixed choices made before any
+  option price was read, not tuned, and no other value is tested. Fills: a bought leg pays the
+  next bar's open plus the assumed half-spread, a sold leg receives it minus the half-spread, never
+  a candle high or low. The half-spread comes from the spread table measured on the recorded
+  quotes by option price band (ADR-012), labelled assumed spread when applied to history, and the
+  report also shows 1.5 times and 2 times. A trade is skipped, and counted in the report, if any
+  of its four legs has no candle at the fill bar. Exit: none, held to expiry and settled in cash
+  at the intrinsic value against the NIFTY 50 close of the expiry date from the index store. The
+  expiry-day settlement rule changed during the sample and is not fully verified (H-18), so this
+  is a proxy and is stated in the report. Costs: the dated rate table of the core cost model per
+  order (four entry orders, no exit orders), plus the exercise charge on an in-the-money long leg.
+  Lot size: every result is normalised to 65 units so rupee results are comparable across the
+  sample, although the contract size in force was different in 2024. Decomposition (the former
+  H-16): a condor is exactly a put credit vertical plus a call credit vertical, with premium and
+  per-order costs both additive, so the two sides are reported separately as arithmetic with no
+  extra trial and no separate test. Failure, any one of, for an arm: the mean or the median net
+  result is not above zero at the assumed spread or at a spread 20% worse in develop; the
+  develop interval for the mean does not have its lower end above zero; the validation mean at the
+  assumed spread is not above zero. Trial count is 2, one per arm. Limits: about 77 develop trades
+  and about 26 validation trades, because option data starts in 2024, so an interval that includes
+  zero means not demonstrated, not that no edge exists. Candle opens, highs and lows differ from
+  the exchange's after 2025-02-27 (D-061), so the fill bar's open is an approximation there, and
+  that is a stated limit. Disclosure: before registering the architect had read H-001's results,
+  the H-10 cost floor, SEBI's base rate and a public repository that retracted an 11% weekly
+  option-selling backtest after real prices gave an expectancy of minus 177 rupees per lot, so
+  the prior is negative. No option price, candle value, spread or result from the backfill has
+  been read; only its structure (schema, expiry dates, sessions per expiry, minutes per day).
+min_sample: 70
+data_split: develop 2021-01-01 to 2025-06-30 (option data from 2024-01-04), validate 2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: negative
