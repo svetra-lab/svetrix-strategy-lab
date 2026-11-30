@@ -1,0 +1,11 @@
+# H-001 experiment: average variance premium, 21-day horizon. Single registered trial.
+# Developed on synthetic data only. No real run has been made.
+hypothesis_id: H-001
+experiment: vix_average_premium
+seed: 1
+params:
+  block: 21
+  n_boot: 2000
+  tail_share: 0.05
+data_snapshot: ~/svetrix-data/store/index_daily
+cost_model_version: none
