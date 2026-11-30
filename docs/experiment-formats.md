@@ -23,7 +23,7 @@ Written before any data is touched. Registered once; a registered hypothesis can
 | `experiment` | A name from the experiment table |
 | `seed` | Integer seed |
 | `params` | Mapping of parameters for that experiment |
-| `data_snapshot` | Folder of data, relative to the config file. Hashed by contents |
+| `data_snapshot` | Folder of data, relative to the config file, or starting with `~` for a folder under the owner's home (data kept outside every repository). Hashed by contents |
 | `cost_model_version` | Version of the cost model used, or `none` |
 
 ## What a run writes
@@ -34,3 +34,23 @@ A trial is recorded before it runs. Failed and abandoned trials stay in the coun
 
 ## Reproduce
 `svetrix-lab reproduce runs/<run_id>` checks the manifest's own integrity, re-hashes the config and the data, re-runs the experiment with the recorded seed, and compares the outcome hash. It writes nothing and is not a new trial.
+
+## Experiment `vix_variance_premium` (H-012)
+Reads the index store written by `svetrix-data load-indices` (`data_snapshot: ~/svetrix-data/store/index_daily`). Descriptive: it makes no trading claim. Configs: `experiments/E-012-a.yaml` (score `vix_percentile_252`) and `E-012-b.yaml` (score `vix_minus_rv10`). Each run is one trial, so H-012 has exactly 2 trials if each config runs once.
+
+| Param | Meaning |
+|---|---|
+| `score` | `vix_percentile_252` (rank of India VIX among the last 252 clean closes) or `vix_minus_rv10` (India VIX minus 10-day realised volatility) |
+| `block` | Bootstrap block length in decision days, default 5 (covers the 5-day overlap) |
+| `n_boot` | Bootstrap resamples, default 2000 |
+| `tail_trim` | Share of largest forward-variance days dropped in the tail check, default 0.05 |
+
+**Fixed in code, not in params:**
+- **Windows (ADR-010):** develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31. The hold-out cannot be selected, and no row after 2025-12-31 is read.
+- **Purge:** a decision belongs to a window only if its whole 5-day forward window ends inside it.
+- **Decision days:** NIFTY trading days with a clean VIX close. A missing or quarantined VIX day (2021-02-12, 2021-03-30, the Saturday session 2024-03-02) is skipped, never filled.
+- **Premium:** VIX squared minus the realised variance of the next 5 trading days, as 252 over 5 times the sum of squared daily log returns, times 10,000, so both sides are in percent squared.
+- **Terciles:** cut on the develop decisions and applied unchanged to validation.
+- **Failure conditions (all must hold for a window to pass):** bottom, middle, top means rise in that order; the bootstrap interval of top minus bottom has its lower end above zero; top minus bottom stays above zero with the 5% largest forward-variance days removed; and it stays above zero when terciles come from the score one day earlier. The run passes only if develop and validate both pass.
+
+The metrics list both windows. A pass says the premium varies with state in this sample. It does not justify a trade. The secondary vertical-spread check in the hypothesis needs the cost model and is a separate experiment.
