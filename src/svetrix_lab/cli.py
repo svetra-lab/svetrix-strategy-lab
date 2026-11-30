@@ -8,6 +8,7 @@ from pathlib import Path
 
 from svetrix_core.common.errors import SvetrixError
 
+from svetrix_lab import spreads, weekly_snapshot
 from svetrix_lab.evaluation.evaluate import evaluate_file
 from svetrix_lab.formats import load_hypothesis
 from svetrix_lab.registry import Registry
@@ -36,6 +37,16 @@ def build_parser() -> argparse.ArgumentParser:
     ev = sub.add_parser("evaluate", help="cost sweep, controls and checks on a trade-record file")
     ev.add_argument("input", help="JSON file of records (see docs/evaluation.md)")
     ev.add_argument("--out", help="write the full report here as JSON")
+
+    sp = sub.add_parser("build-spread-table", help="measured half-spread by price band from depth")
+    sp.add_argument("depth_dir", help="recorded depth folder holding trade_date=* subfolders")
+    sp.add_argument("--out", required=True, help="where to write the table (outside every repo)")
+
+    snap = sub.add_parser("prepare-weekly-snapshot", help="inputs for H-003, without 2026 data")
+    snap.add_argument("--recorded", required=True, help="recorded data folder (has candles/)")
+    snap.add_argument("--index-store", required=True, help="index_daily folder from svetrix-data")
+    snap.add_argument("--spread-table", required=True, help="table from build-spread-table")
+    snap.add_argument("--out", required=True, help="new empty folder outside every repo")
 
     trials = sub.add_parser("trials", help="list every trial for a hypothesis")
     trials.add_argument("hypothesis_id")
@@ -79,6 +90,28 @@ def main(argv: list[str] | None = None) -> int:
             for reason in report["failures"]:
                 print(f"  fail: {reason}")
             return 0 if report["passed"] else 1
+        elif args.command == "build-spread-table":
+            pairs, sessions = spreads.quotes_from_depth(args.depth_dir)
+            table = spreads.build_table(pairs, sessions)
+            out = Path(args.out).expanduser()
+            weekly_snapshot._outside_git(out.parent)
+            spreads.write_table(table, out)
+            print(
+                f"{table['n_quotes']} quotes from {len(sessions)} session(s): {', '.join(sessions)}"
+            )
+            for band in table["bands"]:
+                hi = "up" if band["high"] is None else band["high"]
+                med = band["median_half_spread"]
+                flag = "" if band["n"] >= table["min_obs"] else "  (too thin, borrows a neighbour)"
+                print(
+                    f"  {band['low']:>6} to {hi!s:>5}: n={band['n']:>5} median half-spread {med}{flag}"
+                )
+        elif args.command == "prepare-weekly-snapshot":
+            report = weekly_snapshot.prepare(
+                args.recorded, args.index_store, args.spread_table, args.out
+            )
+            for key, value in report.items():
+                print(f"  {key}: {value}")
         elif args.command == "trials":
             rows = registry.trials(args.hypothesis_id)
             print(f"{args.hypothesis_id}: {len(rows)} trial(s) counted")
