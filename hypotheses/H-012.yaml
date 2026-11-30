@@ -1,0 +1,45 @@
+# Pre-registered 2026-12-01 (TKT-16), before any India VIX or NIFTY series was read for this test.
+# Agenda row H-12 in svetrix-docs/10-strategy-research/research-agenda.md.
+id: H-012
+statement: >
+  The gap between implied and subsequently realised variance on NIFTY, measured as India VIX
+  squared minus the realised variance of the next 5 trading days, is larger when India VIX is in
+  the top tercile of its trailing 252-day range, and larger when India VIX minus the trailing
+  10-day realised volatility is in its top tercile, than when either is in the bottom tercile, and
+  the difference is not produced by the extreme tail days alone.
+mechanism: >
+  Buyers of index protection pay for insurance, and they pay more when fear is already high, so
+  implied variance tends to exceed realised variance, and by more when implied is high relative
+  to its recent range or relative to what the market has just realised. Sellers of short-dated
+  premium are the other side. The reason can fail: the premium is paid for left-tail risk, so a
+  larger average gap may come only from a few calm days that hide rare large losses, and
+  volatility is persistent, so a high VIX can be followed by high realised variance that eats
+  the gap. This is a descriptive test of whether a premium exists and varies with state. It is
+  not a trading result.
+metric: >
+  For each filter score (VIX percentile over 252 days, and VIX minus 10-day realised volatility),
+  the mean of India VIX squared minus the next 5-day realised variance, in the same units, by
+  tercile. Primary statistic is the mean in the top tercile minus the mean in the bottom tercile,
+  with a paired circular block bootstrap interval (block length 5 to cover the 5-day overlap,
+  2000 resamples, seed fixed in the config). Secondary, only where the option backfill covers
+  the dates: the mean net result of a weekly 100-point put credit vertical held to expiry,
+  priced at the recorded spread and at a spread 20% worse, by tercile, through the evaluation
+  harness.
+test: >
+  The score uses data to the close of the decision day, and the next 5 trading days start after
+  that close. Terciles are cut on the develop window and applied unchanged to validation. Two
+  scores are tested, so the trial count is 2 and is fed to the deflated Sharpe ratio and the
+  multiple-testing correction. Windows follow ADR-010: develop 2021-01-01 to 2025-06-30, validate
+  2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30, run once and only with the owner's
+  confirmation (D-071). Failure, any one of: tercile means do not rise from bottom to middle to
+  top; the bootstrap interval of top minus bottom includes zero in the develop window or in
+  validation; the sign flips when the 5 percent of days with the largest forward variance are
+  removed (tail-only); the sign flips when the decision is shifted by one day. Candle caveat
+  D-061: realised variance from daily closes is unaffected, but the intraday option candles are
+  exact only before 2025, so the secondary test is reported only on dates the backfill covers. A
+  pass says the premium varies with state in this sample. It does not by itself justify a trade.
+  Disclosure: no India VIX or NIFTY series has been read for this test, and none of the source
+  papers' numbers have been used to choose a threshold.
+min_sample: 1000
+data_split: develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: positive
