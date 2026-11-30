@@ -16,7 +16,7 @@ dependencies = [
 svetrix-lab = "svetrix_lab.cli:main"
 
 [tool.uv.sources]
-svetrix-core = { git = "https://github.com/svetra-lab/svetrix-core", tag = "v0.1.0" }
+svetrix-core = { git = "https://github.com/svetra-lab/svetrix-core", tag = "v0.6.0" }
 
 [dependency-groups]
 dev = [
