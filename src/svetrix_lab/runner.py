@@ -29,6 +29,16 @@ class RunError(SvetrixError):
     """A run could not be started or finished."""
 
 
+def resolve_snapshot(config_file: Path, data_snapshot: str) -> Path:
+    """A snapshot path is relative to the config file, or starts with ``~`` for the owner's home.
+
+    The home form lets a committed config point at data kept outside every repository.
+    """
+    if data_snapshot.startswith("~"):
+        return Path(data_snapshot).expanduser().resolve()
+    return (config_file.parent / data_snapshot).resolve()
+
+
 def run_experiment(
     config_path: str | Path,
     *,
@@ -40,7 +50,7 @@ def run_experiment(
     """Run one experiment from a config file and return its manifest."""
     config_file = Path(config_path)
     cfg = load_experiment_config(config_file)
-    snapshot = (config_file.parent / cfg.data_snapshot).resolve()
+    snapshot = resolve_snapshot(config_file, cfg.data_snapshot)
     snapshot_hash = hash_snapshot(snapshot)
     experiment = get_experiment(cfg.experiment)
     sha, dirty = git_info if git_info is not None else git_state(repo_root)
