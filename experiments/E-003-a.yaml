@@ -1,0 +1,15 @@
+# H-003 experiment, condor with 50-point wings. One of the two registered trials (hypotheses/H-003.yaml).
+# Built on synthetic data only. No real run has been made. Build the snapshot first:
+#   svetrix-lab build-spread-table ~/svetrix-data/recorded/depth --out ~/svetrix-data/derived/spread_table.json
+#   svetrix-lab prepare-weekly-snapshot --recorded ~/svetrix-data/recorded --index-store ~/svetrix-data/store/index_daily \
+#       --spread-table ~/svetrix-data/derived/spread_table.json --out ~/svetrix-data/derived/h003-snapshot
+#   svetrix-lab preflight experiments/E-003-a.yaml        (finds problems without counting a trial)
+hypothesis_id: H-003
+experiment: weekly_iron_condor
+seed: 3
+params:
+  wing: 50
+  n_boot: 2000
+  delay_stress: true
+data_snapshot: ~/svetrix-data/derived/h003-snapshot
+cost_model_version: core-packaged-nse-index-option-rates-all-rows-unverified
