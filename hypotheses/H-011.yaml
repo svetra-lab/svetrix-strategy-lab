@@ -1,0 +1,42 @@
+# Pre-registered 2026-12-01 (TKT-16), before any index or price series was read for this test.
+# Agenda row H-11 in svetrix-docs/10-strategy-research/research-agenda.md.
+id: H-011
+statement: >
+  Holding, each month, the single best of four NSE factor indices (momentum, low volatility,
+  quality, alpha) ranked by 6-1 month total return, and holding an arbitrage-fund proxy when all
+  four have a negative 6-1 month return, earns a higher net Sharpe ratio than buy-and-hold of the
+  Nifty 50 total-return index, after costs, with a maximum drawdown no worse than 25%.
+mechanism: >
+  Investors under-react to information, so recent winners among style indices tend to keep
+  winning for some months (momentum in style returns). Index-linked flows into factor products are
+  slow and rule-based, which spreads the move over time. The arbitrage-fund proxy is the cash leg
+  when every style is falling, and its return is the hurdle any rotation must also beat. This is a
+  low-turnover delivery strategy, so fixed per-order costs are small against a Rs 1,00,000 account
+  (see H-10). The reason can fail: the factor indices were designed and back-tested by the index
+  provider, momentum has crashed after sharp rebounds, and the four indices are partly the same
+  stocks, so the choice may carry little information.
+metric: >
+  Net annualised Sharpe ratio and maximum drawdown of the monthly rotation, against two
+  benchmarks (Nifty 50 total return, and the arbitrage-fund proxy as a hurdle on annual return).
+  Net means after ETF expense ratio, delivery STT of 0.1% on each side, brokerage of Rs 20 per
+  order with GST, and 5 basis points of slippage per trade. Rotation uses index total-return
+  series as a proxy for products, with tracking difference charged as a cost.
+test: >
+  Decide on the last trading day of each month using data to that close, trade at the next day's
+  open, never the same close. Primary rule is the 6-1 month return. Three other lookbacks (3-1,
+  9-1, 12-1) are run as variants and every variant counts as a trial, so the trial count is 4 and
+  is fed to the deflated Sharpe ratio. Windows follow ADR-010: develop 2021-01-01 to 2025-06-30,
+  validate 2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30, run once and only with
+  the owner's confirmation (D-071). Failure, any one of: net Sharpe not above Nifty 50 total
+  return in the develop window and again in validation; maximum drawdown worse than 25%; net
+  annual return not above the arbitrage-fund proxy; result changes sign when each decision is
+  shifted by one trading day or when slippage is raised by 20%; deflated Sharpe ratio below 0.95
+  at the honest trial count (D-065). The index list and the proxy series are fixed in the
+  experiment config before any data is read, and changing them after registration is a new
+  hypothesis. Disclosure: before registering, the architect saw NSE's published trailing returns
+  for two factor indices (Oct 2026 dashboard) and its momentum whitepaper; no rotation result or
+  strategy-level series has been seen. The evaluation harness is applied to the month-by-month
+  decisions where its records map, and the experiment config states the mapping.
+min_sample: 48
+data_split: develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: positive
