@@ -10,9 +10,10 @@ from svetrix_core.common.errors import SvetrixError
 
 from svetrix_lab import spreads, weekly_snapshot
 from svetrix_lab.evaluation.evaluate import evaluate_file
-from svetrix_lab.formats import load_hypothesis
+from svetrix_lab.experiments import PREFLIGHTS
+from svetrix_lab.formats import load_experiment_config, load_hypothesis
 from svetrix_lab.registry import Registry
-from svetrix_lab.runner import reproduce, run_experiment
+from svetrix_lab.runner import reproduce, resolve_snapshot, run_experiment
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -29,6 +30,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     run = sub.add_parser("run", help="run an experiment config")
     run.add_argument("config")
+
+    pre = sub.add_parser(
+        "preflight", help="check a config and its snapshot without counting a trial"
+    )
+    pre.add_argument("config")
 
     rep = sub.add_parser("reproduce", help="re-run a recorded run and compare")
     rep.add_argument("run_dir")
@@ -72,6 +78,21 @@ def main(argv: list[str] | None = None) -> int:
                 f"run {manifest.run_id} trial {manifest.trial_counter} "
                 f"result {manifest.result_hash} dirty={manifest.dirty}"
             )
+        elif args.command == "preflight":
+            cfg = load_experiment_config(args.config)
+            check = PREFLIGHTS.get(cfg.experiment)
+            if check is None:
+                print(f"no preflight for {cfg.experiment}; nothing checked")
+                return 0
+            problems = check(
+                dict(cfg.params), cfg.seed, resolve_snapshot(Path(args.config), cfg.data_snapshot)
+            )
+            for problem in problems:
+                print(f"  problem: {problem}")
+            print(
+                "PREFLIGHT OK" if not problems else f"PREFLIGHT FAILED: {len(problems)} problem(s)"
+            )
+            return 1 if problems else 0
         elif args.command == "reproduce":
             report = reproduce(args.run_dir, snapshot_override=args.snapshot)
             print(("REPRODUCED: " if report.ok else "NOT REPRODUCED: ") + report.detail)
