@@ -8,6 +8,7 @@ from pathlib import Path
 
 from svetrix_core.common.errors import SvetrixError
 
+from svetrix_lab.evaluation.evaluate import evaluate_file
 from svetrix_lab.formats import load_hypothesis
 from svetrix_lab.registry import Registry
 from svetrix_lab.runner import reproduce, run_experiment
@@ -31,6 +32,10 @@ def build_parser() -> argparse.ArgumentParser:
     rep = sub.add_parser("reproduce", help="re-run a recorded run and compare")
     rep.add_argument("run_dir")
     rep.add_argument("--snapshot", help="use this data folder instead of the recorded one")
+
+    ev = sub.add_parser("evaluate", help="cost sweep, controls and checks on a trade-record file")
+    ev.add_argument("input", help="JSON file of records (see docs/evaluation.md)")
+    ev.add_argument("--out", help="write the full report here as JSON")
 
     trials = sub.add_parser("trials", help="list every trial for a hypothesis")
     trials.add_argument("hypothesis_id")
@@ -62,6 +67,18 @@ def main(argv: list[str] | None = None) -> int:
             for name, passed in report.checks.items():
                 print(f"  {name}: {'ok' if passed else 'FAILED'}")
             return 0 if report.ok else 1
+        elif args.command == "evaluate":
+            report = evaluate_file(args.input, args.out)
+            print(("PASSED: " if report["passed"] else "FAILED: ") + report["experiment"])
+            for row in report["sweep"]:
+                if row["available"]:
+                    mean, median = row["mean_paise"], row["median_paise"]
+                    print(f"  {row['name']}: mean {mean:.0f} median {median:.0f} paise")
+                else:
+                    print(f"  {row['name']}: unavailable")
+            for reason in report["failures"]:
+                print(f"  fail: {reason}")
+            return 0 if report["passed"] else 1
         elif args.command == "trials":
             rows = registry.trials(args.hypothesis_id)
             print(f"{args.hypothesis_id}: {len(rows)} trial(s) counted")
