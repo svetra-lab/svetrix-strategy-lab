@@ -19,5 +19,6 @@ uv run svetrix-lab hypothesis register examples/H-000-smoke.yaml
 uv run svetrix-lab run examples/E-000-smoke.yaml
 uv run svetrix-lab reproduce runs/<run_id>
 uv run svetrix-lab trials H-000
+uv run svetrix-lab evaluate trades.json --out report.json
 ```
-See [DEVELOPMENT.md](DEVELOPMENT.md) for setup and [docs/experiment-formats.md](docs/experiment-formats.md) for the file formats.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for setup, [docs/experiment-formats.md](docs/experiment-formats.md) for the file formats and [docs/evaluation.md](docs/evaluation.md) for the cost sweep, controls and checks.
