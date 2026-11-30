@@ -173,12 +173,41 @@ def block_bootstrap_diff(
     return diffs[int(0.025 * (len(diffs) - 1))], diffs[int(0.975 * (len(diffs) - 1))]
 
 
+def _empty_group_result(
+    decisions: list[Decision], labels: list[int], means: list[float | None]
+) -> dict[str, Any]:
+    def r(x: float | None) -> float | None:
+        return None if x is None else round(x, 6)
+
+    return {
+        "n": len(decisions),
+        "group_n_bottom": labels.count(0),
+        "group_n_middle": labels.count(1),
+        "group_n_top": labels.count(2),
+        "mean_bottom": r(means[0]),
+        "mean_middle": r(means[1]),
+        "mean_top": r(means[2]),
+        "top_minus_bottom": None,
+        "ci_low": None,
+        "ci_high": None,
+        "monotonic": False,
+        "tail_trimmed_top_minus_bottom": None,
+        "lag1_top_minus_bottom": None,
+        "passes": False,
+    }
+
+
 def evaluate_window(
     decisions: list[Decision], cuts: tuple[float, float], p: dict[str, Any], seed: int
 ) -> dict[str, Any]:
     labels = [label(d.score, cuts) for d in decisions]
     means = group_means(decisions, labels)
     diff = _diff(means)
+    if means[0] is None or means[2] is None:
+        # Under the develop cut-offs this window has no day in the top or bottom tercile, so top
+        # minus bottom does not exist. The registered conditions cannot be met, and the window
+        # fails with the undefined statistics left empty. Nothing is invented or filled in.
+        return _empty_group_result(decisions, labels, means)
     low, high = block_bootstrap_diff(
         [d.premium for d in decisions], labels, block=p["block"], n_boot=p["n_boot"], seed=seed
     )
