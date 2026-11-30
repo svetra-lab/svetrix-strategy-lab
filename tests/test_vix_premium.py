@@ -22,7 +22,7 @@ def weekdays(start, end):
     return out
 
 
-def make_store(root, ratio, *, tail="keep", drop_vix=()):
+def make_store(root, ratio, *, tail="keep", drop_vix=(), validation="normal"):
     """Synthetic NIFTY and VIX. Realised annual vol is ``ratio`` times the VIX of the day before,
     so ratio 0.6 plants a premium that grows with VIX, 1.0 plants none, 1.4 a negative one."""
     rng = random.Random(5)
@@ -40,6 +40,11 @@ def make_store(root, ratio, *, tail="keep", drop_vix=()):
             sigma = ratio * vix[i - 1] / 100 / math.sqrt(252)
             close *= math.exp(sigma * rng.gauss(0, 1))
         closes.append(close)
+    if validation == "falling_vix":
+        # VIX falls every day through validation, so under develop cut-offs no day reaches the top.
+        start = next(i for i, d in enumerate(days) if d >= date(2025, 7, 1))
+        for i in range(start, len(days)):
+            vix[i] = 12.0 - 0.02 * (i - start)
     after = [i for i, d in enumerate(days) if d > date(2025, 12, 31)]
     if tail == "junk":
         for i in after:
@@ -289,3 +294,63 @@ def test_the_result_keeps_the_same_keys_when_a_group_is_empty():
     full = vp.evaluate_window(_decisions([0.1, 0.5, 0.9] * 20), (0.3, 0.6), {**FAST}, 1)
     empty = vp.evaluate_window(_decisions([0.1, 0.2, 0.5] * 20), (0.3, 0.6), {**FAST}, 1)
     assert set(full) == set(empty)  # so recorded runs still reproduce and metrics stay comparable
+
+
+def _run_through_the_runner(tmp_path, snap, score):
+    """Register, run and reproduce on the real runner and manifest, as a real run would."""
+    import json
+    import subprocess
+
+    (tmp_path / "H-012.yaml").write_text(open("hypotheses/H-012.yaml").read())
+    cfg = tmp_path / "E.yaml"
+    cfg.write_text(
+        "hypothesis_id: H-012\nexperiment: vix_variance_premium\nseed: 12\n"
+        f"params: {{score: {score}, block: 5, n_boot: 200, tail_trim: 0.05}}\n"
+        f"data_snapshot: {snap}\ncost_model_version: none\n"
+    )
+    for args in (
+        ["init", "-q"],
+        ["add", "."],
+        [
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-qm",
+            "x",
+        ],
+    ):
+        subprocess.run(["git", "-C", str(tmp_path), *args], check=True, capture_output=True)
+    base = [
+        "--registry",
+        str(tmp_path / "r.sqlite"),
+        "--runs-dir",
+        str(tmp_path / "runs"),
+        "--repo",
+        str(tmp_path),
+    ]
+    assert main([*base, "hypothesis", "register", str(tmp_path / "H-012.yaml")]) == 0
+    assert main([*base, "run", str(cfg)]) == 0
+    run_dir = next((tmp_path / "runs").iterdir())
+    assert main([*base, "reproduce", str(run_dir)]) == 0
+    return json.loads((run_dir / "manifest.json").read_text())["metrics"]
+
+
+def test_a_window_with_no_top_tercile_runs_through_the_manifest(tmp_path):
+    # The real situation for the VIX percentile score: validation has no day in the top tercile.
+    snap = make_store(tmp_path / "store", 0.6, validation="falling_vix")
+    metrics = _run_through_the_runner(tmp_path, snap, "vix_percentile_252")
+    assert metrics["validate.group_n_top"] == 0
+    assert metrics["validate.top_minus_bottom"] == "undefined"
+    assert metrics["validate.ci_low"] == "undefined" and metrics["validate.passes"] is False
+    assert metrics["passes_all_failure_conditions"] is False
+    assert all(isinstance(v, int | float | str | bool) for v in metrics.values())
+
+
+def test_every_metric_is_a_manifest_scalar_in_the_normal_case_too(tmp_path):
+    metrics = _run_through_the_runner(tmp_path, make_store(tmp_path / "s", 0.6), "vix_minus_rv10")
+    assert all(isinstance(v, int | float | str | bool) for v in metrics.values())
+    assert "undefined" not in metrics.values()
