@@ -261,3 +261,31 @@ def test_inputs_never_include_a_single_holdout_row(tmp_path):
     dates, closes, vix = vp.read_inputs(make_store(tmp_path, 0.6, tail="keep"))
     assert max(dates) <= date(2025, 12, 31) and max(vix) <= date(2025, 12, 31)
     assert len(dates) == len(closes)
+
+
+def _decisions(scores):
+    d0 = date(2025, 7, 1)
+    return [
+        vp.Decision(d0 + timedelta(days=i), 100.0 + i, 50.0, s, s) for i, s in enumerate(scores)
+    ]
+
+
+def test_empty_top_tercile_fails_the_window_instead_of_crashing():
+    # Every score is below the upper cut, as in the real validation window for the percentile score.
+    cuts = (0.3, 0.6)
+    res = vp.evaluate_window(_decisions([0.1, 0.2, 0.5] * 20), cuts, {**FAST}, 1)
+    assert res["group_n_top"] == 0 and res["mean_top"] is None
+    assert res["top_minus_bottom"] is None and res["ci_low"] is None and res["ci_high"] is None
+    assert res["monotonic"] is False and res["passes"] is False
+    assert res["n"] == 60 and res["group_n_bottom"] == 40 and res["group_n_middle"] == 20
+
+
+def test_empty_bottom_tercile_also_fails_the_window():
+    res = vp.evaluate_window(_decisions([0.5, 0.7, 0.9] * 20), (0.3, 0.6), {**FAST}, 1)
+    assert res["group_n_bottom"] == 0 and res["passes"] is False and res["ci_low"] is None
+
+
+def test_the_result_keeps_the_same_keys_when_a_group_is_empty():
+    full = vp.evaluate_window(_decisions([0.1, 0.5, 0.9] * 20), (0.3, 0.6), {**FAST}, 1)
+    empty = vp.evaluate_window(_decisions([0.1, 0.2, 0.5] * 20), (0.3, 0.6), {**FAST}, 1)
+    assert set(full) == set(empty)  # so recorded runs still reproduce and metrics stay comparable
