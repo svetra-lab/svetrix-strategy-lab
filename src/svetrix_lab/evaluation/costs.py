@@ -35,7 +35,9 @@ def flat_bps(bps: int) -> Scenario:
 def recorded_spread(percent: int = 100, base: CostFn | None = None) -> Scenario:
     """Charge the recorded half-spread of each fill, scaled by ``percent`` (120 is 20% worse).
 
-    ``base`` adds the statutory and brokerage cost of the fill. A fill with no recorded spread
+    A fill's own ``fee_paise`` (statutory charges and brokerage from the cost model) is added, and
+    ``base`` adds anything further. The flat basis-point scenarios ignore ``fee_paise``, because a
+    flat level stands for the whole cost. A fill with no recorded spread
     cannot be priced here, and the sweep reports the scenario as unavailable.
     """
     if isinstance(percent, bool) or not isinstance(percent, int) or percent < 0:
@@ -45,7 +47,7 @@ def recorded_spread(percent: int = 100, base: CostFn | None = None) -> Scenario:
         if fill.half_spread_paise is None:
             raise EvaluationError("fill has no recorded half-spread")
         spread = (fill.half_spread_paise * percent * 2 + 100) // 200
-        return spread + (base(fill) if base else 0)
+        return spread + fill.fee_paise + (base(fill) if base else 0)
 
     name = "recorded_spread" if percent == 100 else f"recorded_spread_{percent}pct"
     return Scenario(name, cost, needs_spread=True)
