@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 dependencies = [
   "svetrix-core",
   "pyyaml>=6",
+  "polars>=2.2.0",
 ]
 
 [project.scripts]
