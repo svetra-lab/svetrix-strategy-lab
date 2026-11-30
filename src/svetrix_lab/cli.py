@@ -103,9 +103,8 @@ def main(argv: list[str] | None = None) -> int:
                 hi = "up" if band["high"] is None else band["high"]
                 med = band["median_half_spread"]
                 flag = "" if band["n"] >= table["min_obs"] else "  (too thin, borrows a neighbour)"
-                print(
-                    f"  {band['low']:>6} to {hi!s:>5}: n={band['n']:>5} median half-spread {med}{flag}"
-                )
+                head = f"  {band['low']:>6} to {hi!s:>5}: n={band['n']:>5}"
+                print(f"{head} median half-spread {med}{flag}")
         elif args.command == "prepare-weekly-snapshot":
             report = weekly_snapshot.prepare(
                 args.recorded, args.index_store, args.spread_table, args.out
