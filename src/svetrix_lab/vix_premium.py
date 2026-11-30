@@ -38,6 +38,7 @@ FORWARD = 5
 BACK = 10
 RANGE = 252
 _PARAMS = {"score", "block", "n_boot", "tail_trim"}
+UNDEFINED = "undefined"
 
 
 class VixPremiumError(SvetrixError):
@@ -277,6 +278,8 @@ def run(params: dict[str, Any], seed: int, snapshot: Path):
         "cut_high": round(cuts[1], 6),
     }
     for window, res in results.items():
-        metrics.update({f"{window}.{k}": v for k, v in res.items()})
+        # The run manifest accepts only int, float, str and bool. A statistic that does not exist
+        # (an empty tercile) is recorded as the text "undefined", never as null or a made-up number.
+        metrics.update({f"{window}.{k}": UNDEFINED if v is None else v for k, v in res.items()})
     metrics["passes_all_failure_conditions"] = all(r["passes"] for r in results.values())
     return ExperimentResult(metrics=metrics, trade_count=len(dev) + len(val))
