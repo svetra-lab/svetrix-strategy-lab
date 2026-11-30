@@ -52,8 +52,15 @@ def trivial_mean(params: dict[str, Any], seed: int, snapshot: Path) -> Experimen
     return ExperimentResult(metrics=metrics, trade_count=len(values))
 
 
+def _vix_variance_premium(params: dict[str, Any], seed: int, snapshot: Path) -> ExperimentResult:
+    from svetrix_lab.vix_premium import run
+
+    return run(params, seed, snapshot)
+
+
 EXPERIMENTS: dict[str, Callable[[dict[str, Any], int, Path], ExperimentResult]] = {
     "trivial_mean": trivial_mean,
+    "vix_variance_premium": _vix_variance_premium,
 }
 
 
