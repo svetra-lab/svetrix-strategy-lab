@@ -114,6 +114,18 @@ Fixed in code, as registered: entry sessions are the first four recorded session
 
 **It never raises on the data.** `svetrix-lab preflight` checks the parameters, the snapshot, that the cost model has a rate for every session date in the snapshot, and builds the arm's trade records and runs the harness's own record check (no result is computed).
 
+## Experiment `factor_rotation` (H-011)
+Each month-end, hold the best of four NSE factor total-return indices (momentum, low volatility, quality, alpha 50) by the L-1 month return, or a cash proxy when all four are negative, and compare the net result with buy-and-hold of the Nifty 50 total return. Reads the index store (`data_snapshot: ~/svetrix-data/store/index_daily`). Configs `E-011-a` to `E-011-d` are lookbacks 3, 6, 9 and 12; 6 is the primary rule, and each config is one trial, so H-011 has exactly 4 trials if each runs once.
+
+| Param | Meaning |
+|---|---|
+| `lookback` | 3, 6, 9 or 12 months |
+| `cash_annual_percent` | Assumed annual return of the cash (arbitrage-fund) proxy, default 6.0 |
+
+**Fixed in code:** the four indices and the benchmark; the ADR-010 windows (rows after 2025-12-31 are dropped at load; data before 2021 only gives signals); the decision uses the month-end close and the position changes at the close of the next trading day (the store has closes only, so the registered next-day open is approximated by the next close); every leg pays 0.10% delivery STT and 5 basis points of slippage, a buy also 0.015% stamp duty, each order Rs 20 brokerage with 18% GST on a Rs 1,00,000 account, and a held factor index pays a 0.30% annual drag (the benchmark 0.10%). These costs are **assumed**, not from the verified cost table, and are labelled.
+
+**Passes only if all hold:** develop Sharpe above the benchmark's, validation Sharpe above the benchmark's, develop maximum drawdown at most 25%, develop annual return above the cash proxy, the develop Sharpe still above the benchmark's when decisions are one trading day later and when slippage is 20% higher, and the deflated Sharpe ratio at the honest trial count of 4 at least 0.95. The metrics also list PSR, the other lookbacks' Sharpe ratios (used only for the DSR variance, no extra trial), switches and days in each holding.
+
 ### Inputs
 Build the snapshot with `svetrix-lab prepare-weekly-snapshot` **without** `--expiry-day-only`, because this test reads every session of each expiry window. The 2025-12-31 cut-off and the hold-out guard are unchanged.
 
