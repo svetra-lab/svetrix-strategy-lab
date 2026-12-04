@@ -150,6 +150,7 @@ def build_trades(
     trades: dict[str, list[RoundTrip]] = {"develop": [], "validate": [], "tuesday": []}
     skips: Counter[str] = Counter()
     base = snapshot / "candles" / "underlying=NIFTY"
+    taken: set[date] = set()  # entry days already traded on a nearer expiry
     for expiry in ed._expiries(snapshot):
         group, why = ed.group_of(expiry)
         if group is None:
@@ -163,6 +164,12 @@ def build_trades(
             continue
         entries = [d for d in days if d < expiry][:MAX_ENTRY_SESSIONS]
         for day in entries:
+            if day in taken:
+                # Around a holiday two expiries' windows list the same session. It is traded once,
+                # on the nearest expiry (expiries are visited in date order).
+                skips[f"{group}.day_taken_by_nearer_expiry"] += 1
+                continue
+            taken.add(day)
             if arm == "O":
                 later = [d for d in days if d > day]
                 if not later:
@@ -245,6 +252,24 @@ def _cost_problems(snapshot: Path, cost_fn: wc.CostFn) -> list[str]:
     return [f"no cost rate for {len(failed)} session date(s), first {first.isoformat()}: {why}"]
 
 
+def _record_problems(snapshot: Path, arm: str, cost_fn: wc.CostFn) -> list[str]:
+    """Build the arm's trade records and run the harness's own record check. No result is computed.
+
+    The first H-002 runs failed on a duplicate day that only the real data had (D-100), so the
+    records are built here and parsed exactly as the harness will parse them.
+    """
+    from svetrix_lab.evaluation.records import EvaluationError
+
+    trades, _ = build_trades(snapshot, arm, cost_fn)
+    problems = []
+    for group, trips in trades.items():
+        try:
+            parse_records([t.record for t in trips])
+        except (EvaluationError, SvetrixError) as exc:
+            problems.append(f"{group} records are not valid for the harness: {exc}")
+    return problems
+
+
 def preflight(params: dict[str, Any], seed: int, snapshot: Path) -> list[str]:
     """Problems that would make a run fail, found without computing any result. Empty is good."""
     problems: list[str] = []
@@ -267,7 +292,10 @@ def preflight(params: dict[str, Any], seed: int, snapshot: Path) -> list[str]:
             cut = json.loads((snapshot / "SNAPSHOT.json").read_text(encoding="utf-8"))["cut_off"]
             if date.fromisoformat(cut) > LAST_ALLOWED:
                 problems.append(f"snapshot cut-off {cut} is after {LAST_ALLOWED}: hold-out data")
-            problems.extend(_cost_problems(snapshot, wc.default_cost_fn()))
+            cost = wc.default_cost_fn()
+            problems.extend(_cost_problems(snapshot, cost))
+            if not problems and "arm" in params:
+                problems.extend(_record_problems(snapshot, params["arm"], cost))
         except (spreads.SpreadError, wc.WeeklyCondorError, KeyError, ValueError, OSError) as exc:
             problems.append(str(exc))
     return problems
