@@ -1,0 +1,10 @@
+# H-004 experiment, rule M. One of the three registered trials (hypotheses/H-004.yaml).
+# Built on synthetic data only. No real run has been made.
+#   svetrix-lab preflight experiments/E-004-c.yaml        (finds problems without counting a trial)
+hypothesis_id: H-004
+experiment: technical_rules
+seed: 4
+params:
+  rule: M
+data_snapshot: ~/svetrix-data/store/index_daily
+cost_model_version: none-equity-costs-assumed-in-code
