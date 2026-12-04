@@ -1,0 +1,12 @@
+# H-011 experiment, lookback 6-1 months. One of the four registered trials (hypotheses/H-011.yaml).
+# Lookback 6 is the primary rule; 3, 9 and 12 are variants and each counts as a trial.
+# Built on synthetic data only. No real run has been made.
+#   svetrix-lab preflight experiments/E-011-b.yaml        (finds problems without counting a trial)
+hypothesis_id: H-011
+experiment: factor_rotation
+seed: 11
+params:
+  lookback: 6
+  cash_annual_percent: 6.0
+data_snapshot: ~/svetrix-data/store/index_daily
+cost_model_version: none-equity-costs-assumed-in-code
