@@ -1,0 +1,64 @@
+# Pre-registered 2026-12-04 (TKT-63), before any technical-rule result was computed.
+# Agenda row H-04 in svetrix-docs/10-strategy-research/research-agenda.md.
+# The statement is the claim being tested (a positive result against buy-and-hold). expected_sign
+# is the architect's prediction of what will be found, and it is negative.
+id: H-004
+statement: >
+  Each of three fixed technical rules on the NIFTY 50 earns a higher net Sharpe ratio than
+  buy-and-hold of the Nifty 50 total-return index, after assumed delivery costs, with a maximum
+  drawdown no worse than 25%. The rules are held long or flat, never short. Rule T is long when
+  the index close is above its 200-day simple average of closes. Rule B is long after a close
+  above the highest high of the previous 20 trading days and flat after a close below the lowest
+  low of the previous 10 trading days. Rule M is long when the 252-day return of the index close
+  is above zero. Each rule is judged on its own.
+mechanism: >
+  Prices of large indices show some persistence over weeks to months, because information and
+  flows spread slowly. A rule that steps aside when the trend is down avoids part of a crash, and
+  a rule that stays in avoids missing the recovery. The prior is that these rules do not beat
+  buy-and-hold on risk-adjusted return in this sample: NIFTY 50 rose strongly from 2021 to 2025
+  with sharp but short falls, simple rules lag a rising index after costs and whipsaw in the
+  falls, and the evidence for trend following is mainly in multi-asset futures, not one index
+  (H-05). The value of the test is as a negative control for the harness and the cost
+  assumptions: a baseline that cannot be beaten should not be called an edge when a more complex
+  rule is found.
+metric: >
+  Net annualised Sharpe ratio (daily net returns, zero risk-free rate), annual return and maximum
+  drawdown of each rule against Nifty 50 total return, in develop and validate, with the number
+  of round trips and the share of days invested. The position is held through the Nifty 50
+  total-return series, so dividends are earned while invested. Net means after the delivery costs
+  below.
+test: >
+  Signals use only the daily open, high, low and close of the NIFTY 50 price index up to the
+  decision close. The signal at a close sets the position at the close of the next trading day
+  (the data hold daily bars only, so there is no next-day open to trade at), and the position
+  earns the total-return series after that close. Never the signal's own close. Windows follow
+  ADR-010: develop 2021-01-01 to 2025-06-30; validate 2025-07-01 to 2025-12-31; hold-out
+  2026-01-01 to 2026-11-30, locked until the owner confirms one run (D-071), and no 2026 row is
+  read; data before 2021 only gives the signals their history (200 and 252 days). Costs, assumed
+  and not from the verified cost table: on a change of position the sale pays delivery STT of
+  0.10% and the purchase pays STT of 0.10% and stamp duty of 0.015%, each order pays 5 basis
+  points of slippage and a Rs 20 brokerage with 18% GST on a Rs 1,00,000 account, and a held
+  position pays an annual drag of 0.10% for fund expense and tracking difference; the benchmark
+  pays the same drag and one purchase. A flat period earns an assumed 6.0% a year, the same cash
+  proxy as H-011. Failure, any one of, for a rule: develop net Sharpe not above the benchmark's;
+  validate net Sharpe not above the benchmark's; develop maximum drawdown above 25%; develop net
+  annual return not above the cash proxy; the develop Sharpe not above the benchmark's when the
+  signal is acted on one trading day later, or when slippage is 20% higher; the deflated Sharpe
+  ratio, at the honest trial count of 3, below 0.95. Trial count is 3, one per rule. The windows
+  and parameters (200, 20, 10, 252) are single textbook values fixed before any result, not tuned,
+  and no other value is tested. The opening-range breakout named in the agenda row is not tested,
+  because there is no index minute history before December 2026 (the recorder spot is only from
+  December 2026 and is unreliable in the closing window), and shorting is not tested, because a
+  Rs 1,00,000 account cannot short the cash index and index futures need more margin than the
+  account. Limits: about 4.5 years in develop and 6 months in validate give a wide interval around
+  any Sharpe, so a pass would still be weak evidence and a fail does not show that no rule works;
+  the whole sample is one long uptrend with the 2020 crash outside it; the benchmark is the
+  index, not a product, and tracking difference is the single drag above. Disclosure: before
+  registering the architect had read H-001's results, the H-10 cost floor, SEBI's base rate and
+  the H-003, H-007 and H-002 results, and had looked at the structure of the daily index store
+  (columns, row counts, date ranges, no gaps). No rule has been run and no rule result has been
+  seen. The daily index closes for 2021 to 2025 are known to the architect in general terms, such
+  as that NIFTY rose over the period.
+min_sample: 4
+data_split: develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: negative
