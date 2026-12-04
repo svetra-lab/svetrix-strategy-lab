@@ -8,7 +8,7 @@ from pathlib import Path
 
 from svetrix_core.common.errors import SvetrixError
 
-from svetrix_lab import spreads, weekly_snapshot
+from svetrix_lab import mix_snapshot, spreads, weekly_snapshot
 from svetrix_lab.evaluation.evaluate import evaluate_file
 from svetrix_lab.experiments import PREFLIGHTS
 from svetrix_lab.formats import load_experiment_config, load_hypothesis
@@ -58,6 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="copy only each expiry's own-day candle file (inputs for H-007)",
     )
+
+    mix = sub.add_parser("prepare-mix-snapshot", help="inputs for H-020, without 2026 data")
+    mix.add_argument("--gold", required=True, help="folder of hand-downloaded GOLDBEES CSV files")
+    mix.add_argument("--index-store", required=True, help="index_daily folder from svetrix-data")
+    mix.add_argument("--out", required=True, help="new empty folder outside every repo")
 
     trials = sub.add_parser("trials", help="list every trial for a hypothesis")
     trials.add_argument("hypothesis_id")
@@ -139,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
                 args.out,
                 expiry_day_only=args.expiry_day_only,
             )
+            for key, value in report.items():
+                print(f"  {key}: {value}")
+        elif args.command == "prepare-mix-snapshot":
+            report = mix_snapshot.prepare(args.gold, args.index_store, args.out)
             for key, value in report.items():
                 print(f"  {key}: {value}")
         elif args.command == "trials":
