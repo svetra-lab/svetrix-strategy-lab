@@ -126,6 +126,17 @@ Each month-end, hold the best of four NSE factor total-return indices (momentum,
 
 **Passes only if all hold:** develop Sharpe above the benchmark's, validation Sharpe above the benchmark's, develop maximum drawdown at most 25%, develop annual return above the cash proxy, the develop Sharpe still above the benchmark's when decisions are one trading day later and when slippage is 20% higher, and the deflated Sharpe ratio at the honest trial count of 4 at least 0.95. The metrics also list PSR, the other lookbacks' Sharpe ratios (used only for the DSR variance, no extra trial), switches and days in each holding.
 
+## Experiment `technical_rules` (H-004)
+Three fixed technical rules on NIFTY 50 daily bars, long or cash, against buy-and-hold of the Nifty 50 total return. Reads the index store (`data_snapshot: ~/svetrix-data/store/index_daily`). Configs `E-004-a` (T), `E-004-b` (B) and `E-004-c` (M); each is one trial, so H-004 has exactly 3.
+
+| Param | Meaning |
+|---|---|
+| `rule` | `T` (close above its 200-day average), `B` (long after a close above the previous 20-day high, flat after a close below the previous 10-day low) or `M` (252-day return above zero) |
+
+**Fixed in code, as registered:** signals use only the price series up to the decision close; the position is set at the close of the next trading day and earns the total-return series after it; a purchase pays STT 0.10%, stamp 0.015%, 5 basis points and Rs 20 brokerage with GST on a Rs 1,00,000 account, a sale the same without stamp; a held position pays 0.10% a year and a flat period earns 6.0% a year; the benchmark pays the drag and one purchase. Costs and the cash rate are **assumed**. ADR-010 windows; rows after 2025-12-31 are dropped at load.
+
+**Passes only if all hold:** develop and validate Sharpe above the benchmark's, develop maximum drawdown at most 25%, develop annual return above the cash rate, the develop Sharpe still above the benchmark's with the signal acted on one day later and with 20% higher slippage, and the deflated Sharpe ratio at 3 trials at least 0.95. The deflated ratio and PSR are measured against zero, so they can pass while the rule is still behind the benchmark.
+
 ### Inputs
 Build the snapshot with `svetrix-lab prepare-weekly-snapshot` **without** `--expiry-day-only`, because this test reads every session of each expiry window. The 2025-12-31 cut-off and the hold-out guard are unchanged.
 
