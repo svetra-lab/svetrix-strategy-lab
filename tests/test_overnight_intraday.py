@@ -287,3 +287,56 @@ def test_the_shipped_configs_match_the_registered_hypothesis_and_arms():
         assert cfg.experiment == "overnight_intraday_butterfly"
         arms.append(oi._check_params(cfg.params)["arm"])
     assert arms == ["O", "D"]
+
+
+def overlapping_snapshot(tmp_path):
+    """The 2021-01-14 window starts on two sessions the 2021-01-07 window already has."""
+    snap = make_snapshot(tmp_path)
+    folder = snap / "candles" / "underlying=NIFTY" / "expiry=2021-01-14"
+    for f in folder.glob("*.parquet"):
+        f.unlink()
+    write_sessions(
+        snap,
+        date(2021, 1, 14),
+        [
+            date(2021, 1, 6),
+            date(2021, 1, 7),
+            date(2021, 1, 11),
+            date(2021, 1, 12),
+            date(2021, 1, 14),
+        ],
+    )
+    return snap
+
+
+@pytest.mark.parametrize("arm", ["O", "D"])
+def test_a_day_in_two_windows_is_traded_once_on_the_nearest_expiry(tmp_path, arm):
+    snap = overlapping_snapshot(tmp_path)
+    trades, skips = oi.build_trades(snap, arm, stub_cost)
+    days = [t.entry for t in trades["develop"]]
+    assert len(days) == len(set(days))
+    assert (
+        skips["develop.day_taken_by_nearer_expiry"] == 1
+    )  # 2021-01-06; 2021-01-07 is the first expiry day
+    first_window = [t for t in trades["develop"] if date(2021, 1, 6) == t.entry]
+    assert len(first_window) == 1
+    nearest = sessions_of(date(2021, 1, 7))
+    if arm == "O":
+        assert first_window[0].exit == nearest[-1]  # the 2021-01-07 window, not the later one
+    result = get_experiment("overnight_intraday_butterfly")({"arm": arm, "n_boot": 50}, 1, snap)
+    assert result.metrics["develop.n"] > 0
+
+
+def test_preflight_runs_the_harness_record_check_and_reports_a_duplicate_day(tmp_path, monkeypatch):
+    snap = overlapping_snapshot(tmp_path)
+    assert oi.preflight({"arm": "O"}, 1, snap) == []
+    original = oi.build_trades
+
+    def duplicated(snapshot, arm, cost):
+        trades, skips = original(snapshot, arm, cost)
+        trades["develop"].append(trades["develop"][0])
+        return trades, skips
+
+    monkeypatch.setattr(oi, "build_trades", duplicated)
+    problems = oi.preflight({"arm": "O"}, 1, snap)
+    assert len(problems) == 1 and "develop records are not valid" in problems[0]
