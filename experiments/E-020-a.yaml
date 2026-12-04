@@ -1,0 +1,12 @@
+# H-020 experiment, arm S. One of the two registered trials (hypotheses/H-020.yaml).
+# Built on synthetic data only. No real run has been made. Build the snapshot first:
+#   svetrix-lab prepare-mix-snapshot --gold ~/svetrix-data/raw/nse-goldbees \
+#       --index-store ~/svetrix-data/store/index_daily --out ~/svetrix-data/derived/h020-snapshot
+#   svetrix-lab preflight experiments/E-020-a.yaml        (finds problems without counting a trial)
+hypothesis_id: H-020
+experiment: static_mix
+seed: 20
+params:
+  arm: S
+data_snapshot: ~/svetrix-data/derived/h020-snapshot
+cost_model_version: none-equity-costs-assumed-in-code
