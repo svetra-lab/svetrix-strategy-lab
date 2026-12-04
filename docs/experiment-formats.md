@@ -159,3 +159,14 @@ Build the snapshot with `svetrix-lab prepare-weekly-snapshot` **without** `--exp
 ### Inputs
 `svetrix-lab build-spread-table <depth_dir> --out <file>` builds the half-spread by option price band from recorded order-book depth (best bid and ask, sane books only). A band with fewer than 30 snapshots borrows the nearest populated one, the wider on a tie. `svetrix-lab prepare-weekly-snapshot` copies the candles, the NIFTY 50 closes and the spread table into one folder the manifest can hash. **It leaves out every row after 2025-12-31**, so the 2026 hold-out cannot reach the experiment. Build both outside every repository.
 
+
+## PT-001 paper ledger (`paper-mix`)
+Not an experiment and not a trial: a forward paper record of the plan `PT-001` in the documentation vault. No order is ever placed.
+
+```
+svetrix-lab paper-mix init --start YYYY-MM-DD   # once; the ledger is never overwritten
+svetrix-lab paper-mix update                    # records every complete day not yet recorded
+svetrix-lab paper-mix status
+```
+
+The ledger (default `~/svetrix-data/paper/pt-001.jsonl`) is hash-chained and append-only, and `update` catches up on missed days, so it can be run whenever convenient. Closes come from the Groww API, read only; a day counts as complete after 18:00 IST. `update` stops and records nothing if only one of the two closes exists or a price moves more than 15% in a day (a unit split needs a human decision). The charge rates in the code are **unverified** secondary figures, and each entry says so.
