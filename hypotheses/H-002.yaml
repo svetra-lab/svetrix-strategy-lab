@@ -1,0 +1,84 @@
+# Pre-registered 2026-12-04 (TKT-56), before any 15:20 candle, overnight price change or intraday
+# result was read. Agenda row H-02 in svetrix-docs/10-strategy-research/research-agenda.md.
+# The statement is the claim being tested (a positive net result). expected_sign is the architect's
+# prediction of what will be found, and it is negative.
+id: H-002
+statement: >
+  On NIFTY weekly options, a short at-the-money iron butterfly with 100-point wings held overnight
+  (sold at the close, bought back at the next session's open) earns a positive expected net result
+  per trade, after an assumed bid-ask spread and every statutory charge, for one lot normalised to
+  65 units. The same structure held only intraday (sold at the open, bought back near the close) is
+  registered as the second arm and is judged on its own by the same rule. An arm passes if, in the
+  develop window, the mean and the median net result are above zero at the assumed spread and at a
+  spread 20% worse, the bootstrap interval for the mean has its lower end above zero, and the mean
+  at the assumed spread is above zero in at least three of the four calendar years 2021 to 2024.
+mechanism: >
+  Bhat, Pandey and Rao (2024, Journal of Futures Markets 44(8)) report, on Nifty options for 2017 to
+  2020, that delta-hedged short positions earn positive and significant returns overnight and
+  negative, insignificant returns intraday, and conclude the variance premium is compensation for
+  overnight risk. This tests whether anything of that is left on a defined-risk structure a retail
+  account could hold, in 2021 to 2025, after costs. The prior is that it fails: the paper's claim is
+  about gross, delta-hedged returns (the full text was not obtainable, so the design rests on the
+  abstract and introduction only), an iron butterfly gives back part of the premium to its wings and
+  is not delta-hedged, four legs traded twice a day cost a large share of the premium (H-10), the
+  sample pre-dates the weekly-expiry curbs and the 2024 STT increases, and the SEBI base rate is that
+  most individual F&O traders lose. The gross overnight minus intraday difference is reported as the
+  replication of the asymmetry. It is descriptive and adds no trial. The paper's cost claim ('not
+  profitable after costs') has only a secondary source and is not relied on.
+metric: >
+  Net result per trade in rupees for one lot of 65 units: the value of the position at the exit
+  fill minus the entry fill, minus every statutory charge, with legs priced at assumed fills.
+  Reported per arm: mean, median, win rate, worst trade, maximum drawdown of the cumulative result,
+  and the mean by calendar year. Also reported, not gated: the gross mean overnight and intraday,
+  their paired difference with a block bootstrap interval, and the mean of weekday nights against
+  the Friday-to-Monday night. Judged with the evaluation harness (alpha 0.05, a spread 20% worse as
+  the stress, circular block bootstrap with block 20 trades, about four weeks, 2000 resamples), with
+  records at the assumed spread. The random-entry control does not apply, because every eligible
+  session is traded.
+test: >
+  Universe: every regular Thursday NIFTY weekly expiry from 2021-01-01 to 2025-08-28 (an expiry not
+  on a Thursday, which is one moved by a holiday, is excluded and counted), as in H-007. For each
+  expiry the eligible entry sessions are the recorded sessions before the expiry day, that is the
+  first four of the five sessions the backfill holds; the expiry day itself is never an entry
+  session. Tuesday expiries from 2025-09-02 are reported separately and not gated. Windows follow
+  ADR-010: develop 2021-01-01 to 2025-06-30; validate 2025-07-01 to 2025-12-31 (about 9 Thursday
+  expiries, reported not gated); hold-out 2026-01-01 to 2026-11-30, locked until the owner confirms
+  one run (D-071), and no 2026 row is read. Structure: the forward is the strike where the call and
+  put closes at the decision bar are nearest equal, plus call close minus put close; the
+  at-the-money strike is the listed strike nearest the forward (the lower on a tie); sell that call
+  and put and buy the call and put 100 points beyond, using the nearest expiry. Arm O (overnight):
+  decide at the close of the 15:20 IST bar of the entry session, fill at the next bar's open
+  (15:21); exit at the open of the 09:21 bar of the next recorded session, with no decision step
+  beyond the clock. Arm D (intraday): decide at the close of the 09:20 bar, fill at 09:21; exit at
+  the open of the 15:21 bar of the same session. The 09:20, 09:21, 15:20 and 15:21 times and the
+  100-point wings are single fixed choices made before any price was read, not tuned, and no other
+  value is tested. Fills: a bought leg pays the fill bar's open plus the assumed half-spread, a sold
+  leg receives it minus the half-spread, never a high or a low, on entry and on exit. The
+  half-spread comes from the spread table measured on recorded quotes by option price band
+  (ADR-012), labelled assumed spread, and the report also shows 1.5 times and 2 times. A trade is
+  skipped, and counted, if any of its eight fills (four legs, entry and exit) has no candle at its
+  bar. Costs: the dated rate table of the core cost model, per order, four entry orders and four
+  exit orders per trade, buy and sell sides as filled. No exercise charge, because nothing is held
+  to expiry. Lot size: results are normalised to 65 units although the contract size in force
+  differed. Weekend: the Friday-to-Monday night is an eligible overnight trade and is included in
+  arm O, and the weekday-night and weekend means are reported separately. Failure, any one of, for
+  an arm: the develop mean or median net result is not above zero at the assumed spread or at a
+  spread 20% worse; the develop interval for the mean does not have its lower end above zero; the
+  mean is above zero in fewer than three of the four years 2021 to 2024. Trial count is 2, one per
+  arm. Limits: the spread table was measured on three recorded sessions in December 2026 across the
+  day, so the late-day spread is a proxy; the cost model is not fully verified (brokerage, stamp
+  duty and GST are not primary sources), so no result may be called net of verified costs; the paper
+  hedges delta and this does not, so a replication of its sign is not a replication of its
+  numbers; overnight positions carry gap risk and overnight margin that a backtest does not show;
+  the closing-window prices on the recorded spot are unreliable (a different field from option
+  candles, and not used here); candle opens, highs and lows differ from the exchange's after
+  2025-02-27 (D-061), which affects only 2025. Disclosure: before registering the architect had
+  read the Bhat et al. abstract and introduction (not the full text), H-001's results, the H-10 cost
+  floor, SEBI's base rate, and the H-003 and H-007 results. H-003 read the 09:20 and 09:21 bars of
+  the first session of each 2024 to 2025 week, and H-007 read the 09:20 and 09:21 bars and the
+  settlement on each expiry day from 2021 to 2025. No 15:20 or 15:21 bar, no overnight price change
+  and no intraday result has been read for any year. The 2021 to 2023 candles were checked against
+  the bhavcopy on daily totals only (D-096).
+min_sample: 600
+data_split: develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31 (reported, not a gate), hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: negative
