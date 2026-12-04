@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from svetrix_core.common.errors import SvetrixError
 
-from svetrix_lab import mix_snapshot, spreads, weekly_snapshot
+from svetrix_lab import mix_snapshot, paper_mix, spreads, weekly_snapshot
 from svetrix_lab.evaluation.evaluate import evaluate_file
 from svetrix_lab.experiments import PREFLIGHTS
 from svetrix_lab.formats import load_experiment_config, load_hypothesis
@@ -63,6 +64,11 @@ def build_parser() -> argparse.ArgumentParser:
     mix.add_argument("--gold", required=True, help="folder of hand-downloaded GOLDBEES CSV files")
     mix.add_argument("--index-store", required=True, help="index_daily folder from svetrix-data")
     mix.add_argument("--out", required=True, help="new empty folder outside every repo")
+
+    paper = sub.add_parser("paper-mix", help="PT-001 paper ledger (no orders are placed)")
+    paper.add_argument("action", choices=("init", "update", "status"))
+    paper.add_argument("--ledger", default="~/svetrix-data/paper/pt-001.jsonl")
+    paper.add_argument("--start", help="init only: first day to record, YYYY-MM-DD")
 
     trials = sub.add_parser("trials", help="list every trial for a hypothesis")
     trials.add_argument("hypothesis_id")
@@ -150,6 +156,22 @@ def main(argv: list[str] | None = None) -> int:
             report = mix_snapshot.prepare(args.gold, args.index_store, args.out)
             for key, value in report.items():
                 print(f"  {key}: {value}")
+        elif args.command == "paper-mix":
+            if args.action == "init":
+                if not args.start:
+                    raise paper_mix.PaperError("init needs --start YYYY-MM-DD")
+                paper_mix.init(args.ledger, date.fromisoformat(args.start))
+            elif args.action == "update":
+                added = paper_mix.update(args.ledger, paper_mix.groww_fetch(), datetime.now(UTC))
+                print(f"recorded {len(added)} new day(s)")
+                for entry in added:
+                    for order in entry["orders"]:
+                        print(
+                            f"  {entry['date']} {entry['reason']}: {order['side']} "
+                            f"{order['units']} {order['symbol']} at {order['price']}"
+                        )
+            for line in paper_mix.summary(args.ledger):
+                print(line)
         elif args.command == "trials":
             rows = registry.trials(args.hypothesis_id)
             print(f"{args.hypothesis_id}: {len(rows)} trial(s) counted")
