@@ -212,10 +212,34 @@ def preflight(params: dict[str, Any], seed: int, snapshot: Path) -> list[str]:
             cut = json.loads((snapshot / "SNAPSHOT.json").read_text(encoding="utf-8"))["cut_off"]
             if date.fromisoformat(cut) > LAST_ALLOWED:
                 problems.append(f"snapshot cut-off {cut} is after {LAST_ALLOWED}: hold-out data")
-            wc.default_cost_fn()
+            cost = wc.default_cost_fn()
+            problems.extend(_cost_problems(snapshot, cost))
         except (spreads.SpreadError, wc.WeeklyCondorError, KeyError, ValueError, OSError) as exc:
             problems.append(str(exc))
     return problems
+
+
+def _cost_problems(snapshot: Path, cost_fn: wc.CostFn) -> list[str]:
+    """Look up the cost of a buy and a sell on every expiry date the run will trade.
+
+    A missing dated rate raises inside a run, and a raise counts as a trial (D-097). Doing the
+    lookups here finds it first. The turnover is a placeholder; only the rate dates matter.
+    """
+    failed: list[tuple[date, str]] = []
+    for expiry in _expiries(snapshot):
+        group, _ = group_of(expiry)
+        if group is None:
+            continue
+        for side in ("buy", "sell"):
+            try:
+                cost_fn(expiry, side, 100_000)
+            except SvetrixError as exc:
+                failed.append((expiry, str(exc)))
+                break
+    if not failed:
+        return []
+    first, why = failed[0]
+    return [f"no cost rate for {len(failed)} expiry date(s), first {first.isoformat()}: {why}"]
 
 
 def _rupees(paise: float | int | None) -> float | str:
