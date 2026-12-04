@@ -45,7 +45,9 @@ def spread_table(half=0.10):
     }
 
 
-def write_expiry(root, expiry, entry, forward, *, drop=(), fill_shift=0.0, late_shift=0.0):
+def write_expiry(
+    root, expiry, entry, forward, *, drop=(), fill_shift=0.0, late_shift=0.0, width=500
+):
     """One expiry folder with an entry-day file holding the 03:50, 03:51 and 03:52 bars."""
     rows = []
     for strike in range(int(forward) - 1500, int(forward) + 1501, 50):
@@ -53,7 +55,7 @@ def write_expiry(root, expiry, entry, forward, *, drop=(), fill_shift=0.0, late_
             if (strike, kind) in drop:
                 continue
             intrinsic = max(forward - strike, 0) if kind == "CE" else max(strike - forward, 0)
-            tv = 120 * math.exp(-(((strike - forward) / 500) ** 2))
+            tv = 120 * math.exp(-(((strike - forward) / width) ** 2))
             price = round(intrinsic + tv, 2)
             for minute, shift in ((50, 0.0), (51, fill_shift), (52, late_shift)):
                 ts = datetime(entry.year, entry.month, entry.day, 3, minute, tzinfo=UTC)
