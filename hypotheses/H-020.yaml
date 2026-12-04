@@ -1,0 +1,54 @@
+# Pre-registered 2026-12-05 (TKT-65), before any gold price was loaded into the project.
+# A new agenda row, H-20, in svetrix-docs/10-strategy-research/research-agenda.md.
+# The statement is the claim being tested. expected_sign is positive, and the disclosure says why
+# that prediction is weak evidence.
+id: H-020
+statement: >
+  A half-and-half mix of the Nifty 50 total-return index and a gold exchange-traded fund,
+  rebalanced monthly, earns a higher net Sharpe ratio than buy-and-hold of the Nifty 50 total
+  return, with a maximum drawdown no worse than the benchmark's, after assumed costs. Two arms are
+  registered and each is judged on its own. Arm S holds both halves all the time. Arm F holds each
+  half only while that asset's close is above its own 200-day average, and holds the half as cash
+  otherwise.
+mechanism: >
+  Gold and Indian equities have had low correlation, so a mix lowers the variance of the whole
+  more than it lowers its return, and rebalancing sells what has risen and buys what has fallen.
+  A trend filter may step out of a long fall in either asset. The reason can fail: correlation is
+  not stable, gold can fall or stay flat for years, rebalancing and the filter add costs, and the
+  sample is short and contains one strong gold period.
+metric: >
+  Net annualised Sharpe ratio (daily net returns, zero risk-free rate), annual return and maximum
+  drawdown of each arm against Nifty 50 total return, in develop and validate, with turnover.
+test: >
+  Data: Nifty 50 total return from the index store; the daily close of GOLDBEES (series EQ) from NSE,
+  downloaded by hand (D-042) before any run. A split or other corporate action is handled by an
+  adjustment fixed in the loader and listed in the report before any run; an unexplained one-day
+  move above 15% stops the load. Days are the days present in both series. Weights: at the last
+  trading day of each month the arm decides target weights from data up to that close, and trades at
+  the close of the next trading day. Arm S targets 50% and 50%. Arm F targets 50% for an asset whose
+  close is above its 200-day simple average of closes (the decision day included) and 0% for that
+  half otherwise, the remainder in cash. Between rebalances the weights drift with prices. Windows
+  follow ADR-010: develop 2021-01-01 to 2025-06-30; validate 2025-07-01 to 2025-12-31; hold-out
+  2026-01-01 to 2026-11-30, locked until the owner confirms one run (D-071), and no 2026 row is
+  read; data before 2021 only gives the 200-day average its history. Costs, assumed and not from
+  the verified cost table: every trade pays 0.10% delivery STT on each side, 0.015% stamp duty on
+  buys, 5 basis points of slippage and Rs 20 brokerage with 18% GST per order on a Rs 1,00,000
+  account, applied to the traded value; the Nifty half pays an annual drag of 0.10% and the gold
+  price is the fund's own price, so no further drag; cash earns an assumed 6.0% a year. The
+  benchmark pays the drag and one purchase. Failure, any one of, for an arm: develop net Sharpe not
+  above the benchmark's; validate net Sharpe not above the benchmark's; develop maximum drawdown
+  above the benchmark's; develop net annual return not above the cash rate; the develop Sharpe not
+  above the benchmark's when rebalances are one trading day later, or when slippage is 20% higher;
+  the deflated Sharpe ratio, at the honest trial count of 2, below 0.95. Trial count is 2, one per
+  arm. The 50/50 weights and the 200-day window are single textbook values fixed before any gold
+  price was seen in the project, not tuned, and no other value is tested. Limits: about 4.5 years
+  in develop and 6 months in validate; one gold series; the deflated Sharpe ratio is against zero
+  and can pass while an arm trails the benchmark. Disclosure, and it matters: the architect knows
+  from general knowledge that gold rose strongly in 2024 and 2025, so choosing gold is informed by
+  hindsight and the develop and validate windows are not unseen for gold. A pass is therefore weak
+  evidence about the future and must not be reported as a demonstrated edge. The architect has also
+  read the results of H-001, H-003, H-007, H-002, H-011 and H-004, and knows the Nifty rose over
+  the period. No gold price, return or correlation has been loaded or computed in the project.
+min_sample: 48
+data_split: develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: positive
