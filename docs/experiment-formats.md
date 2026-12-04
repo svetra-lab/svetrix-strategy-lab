@@ -98,6 +98,25 @@ Fixed in code, as registered: entry on the expiry day itself, decided at the clo
 
 **It never raises on the data**, for the same reason as H-003. `svetrix-lab preflight` checks the parameters and the snapshot first.
 
+## Experiment `overnight_intraday_butterfly` (H-002)
+A short at-the-money iron butterfly (100-point wings) held overnight or intraday on NIFTY weekly options, net of an assumed spread and every statutory charge. Configs: `experiments/E-002-a.yaml` (arm O, overnight) and `E-002-b.yaml` (arm D, intraday). Each run is one trial, so H-002 has exactly 2 trials if each config runs once.
+
+| Param | Meaning |
+|---|---|
+| `arm` | `O` or `D` |
+| `n_boot` | Bootstrap resamples, default 2000 |
+
+Fixed in code, as registered: entry sessions are the first four recorded sessions before each Thursday expiry (the expiry day is never one; an expiry with no own-day file is a counted skip). Arm O decides at the close of the 15:20 IST bar, fills at 15:21 and exits at the open of the 09:21 bar of the next recorded session. Arm D decides at 09:20, fills at 09:21 and exits at the open of the 15:21 bar the same session. Eight fills per trade, each with the assumed half-spread and the dated cost on the date of that order. A trade with any missing or non-positive fill price is a counted skip. Universe, windows, gate and the Tuesday-regime and validate reporting are as for H-007; the bootstrap block is 20 trades and the minimum develop sample 600.
+
+**Reported, not gated:** gross mean per arm, the weekday-night and long-night (three or more calendar days to the exit, which covers the Friday-to-Monday night and holiday weekends) means, and the paired gross overnight-minus-intraday mean with a block bootstrap interval. The paired figure reads both arms' trades in each run and adds no trial.
+
+**Passes only if all three hold:** the evaluation harness passes on develop, the bootstrap interval for the mean has its lower end above zero, and the mean at the assumed spread is above zero in at least 3 of the 4 years 2021 to 2024.
+
+**It never raises on the data.** `svetrix-lab preflight` checks the parameters, the snapshot and that the cost model has a rate for every session date in the snapshot.
+
+### Inputs
+Build the snapshot with `svetrix-lab prepare-weekly-snapshot` **without** `--expiry-day-only`, because this test reads every session of each expiry window. The 2025-12-31 cut-off and the hold-out guard are unchanged.
+
 ### Inputs
 `svetrix-lab prepare-weekly-snapshot --expiry-day-only ...` builds the snapshot with only each expiry's own-day candle file (about one file per week instead of five). The cut-off of 2025-12-31 and the hold-out guard are the same as for H-003.
 
