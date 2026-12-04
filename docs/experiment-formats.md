@@ -83,6 +83,24 @@ Fixed in code, as registered: entry on the first recorded session before expiry,
 
 **It never raises on the data.** A missing leg, an expiry with no settlement close or a thin sample becomes a counted skip or a failed verdict, because a raise would count as a trial. Bad parameters or an unreadable snapshot are caught by `svetrix-lab preflight <config>`, which counts nothing.
 
+## Experiment `expiry_day_structures` (H-007)
+Expiry-day defined-risk structures on regular Thursday NIFTY expiries, net of an assumed spread and every statutory charge. Configs: `experiments/E-007-a.yaml` (arm S, a short iron butterfly with 100-point wings) and `E-007-b.yaml` (arm L, a long at-the-money straddle). Each run is one trial, so H-007 has exactly 2 trials if each config runs once.
+
+| Param | Meaning |
+|---|---|
+| `arm` | `S` or `L` |
+| `n_boot` | Bootstrap resamples, default 2000 |
+| `delay_stress` | Also report the result with fills one bar later, default true. Reported, not used to decide |
+
+Fixed in code, as registered: entry on the expiry day itself, decided at the close of the 09:20 IST bar and filled at the next bar's open; the at-the-money strike is the listed strike nearest the forward (the lower on a tie); costs, spread and 65-unit normalisation as H-003. Only the expiry day's own candle file is read; the sessions before it are not. The universe is Thursday expiries from 2021-01-01 to 2025-08-28 (an expiry on another weekday is a counted skip `not_thursday`), the gate is the develop window (to 2025-06-30), the Thursday expiries of Jul to Aug 2025 are reported as `validate_thursday` and not judged, and the Tuesday expiries from 2025-09-02 are reported as `tuesday_regime` and never pooled.
+
+**Passes only if all three hold:** the evaluation harness passes on develop (mean and median net above zero at the assumed spread and at a spread 20% worse), the bootstrap interval for the mean has its lower end above zero, and the mean at the assumed spread is above zero in at least 3 of the 4 calendar years 2021 to 2024.
+
+**It never raises on the data**, for the same reason as H-003. `svetrix-lab preflight` checks the parameters and the snapshot first.
+
+### Inputs
+`svetrix-lab prepare-weekly-snapshot --expiry-day-only ...` builds the snapshot with only each expiry's own-day candle file (about one file per week instead of five). The cut-off of 2025-12-31 and the hold-out guard are the same as for H-003.
+
 ### Inputs
 `svetrix-lab build-spread-table <depth_dir> --out <file>` builds the half-spread by option price band from recorded order-book depth (best bid and ask, sane books only). A band with fewer than 30 snapshots borrows the nearest populated one, the wider on a tie. `svetrix-lab prepare-weekly-snapshot` copies the candles, the NIFTY 50 closes and the spread table into one folder the manifest can hash. **It leaves out every row after 2025-12-31**, so the 2026 hold-out cannot reach the experiment. Build both outside every repository.
 
