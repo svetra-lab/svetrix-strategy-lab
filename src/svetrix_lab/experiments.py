@@ -106,6 +106,18 @@ def _overnight_intraday_butterfly_preflight(
     return preflight(params, seed, snapshot)
 
 
+def _factor_rotation(params: dict[str, Any], seed: int, snapshot: Path) -> ExperimentResult:
+    from svetrix_lab.factor_rotation import run
+
+    return run(params, seed, snapshot)
+
+
+def _factor_rotation_preflight(params: dict[str, Any], seed: int, snapshot: Path) -> list[str]:
+    from svetrix_lab.factor_rotation import preflight
+
+    return preflight(params, seed, snapshot)
+
+
 EXPERIMENTS: dict[str, Callable[[dict[str, Any], int, Path], ExperimentResult]] = {
     "trivial_mean": trivial_mean,
     "vix_variance_premium": _vix_variance_premium,
@@ -113,6 +125,7 @@ EXPERIMENTS: dict[str, Callable[[dict[str, Any], int, Path], ExperimentResult]] 
     "weekly_iron_condor": _weekly_iron_condor,
     "expiry_day_structures": _expiry_day_structures,
     "overnight_intraday_butterfly": _overnight_intraday_butterfly,
+    "factor_rotation": _factor_rotation,
 }
 
 # Optional checks that find a problem without computing any result and without counting a trial.
@@ -120,6 +133,7 @@ PREFLIGHTS: dict[str, Callable[[dict[str, Any], int, Path], list[str]]] = {
     "weekly_iron_condor": _weekly_iron_condor_preflight,
     "expiry_day_structures": _expiry_day_structures_preflight,
     "overnight_intraday_butterfly": _overnight_intraday_butterfly_preflight,
+    "factor_rotation": _factor_rotation_preflight,
 }
 
 
