@@ -1,0 +1,15 @@
+# H-007 experiment, arm S. One of the two registered trials (hypotheses/H-007.yaml).
+# Built on synthetic data only. No real run has been made. Build the snapshot first:
+#   svetrix-lab prepare-weekly-snapshot --expiry-day-only --recorded ~/svetrix-data/recorded \
+#       --index-store ~/svetrix-data/store/index_daily --spread-table ~/svetrix-data/derived/spread_table.json \
+#       --out ~/svetrix-data/derived/h007-snapshot
+#   svetrix-lab preflight experiments/E-007-a.yaml        (finds problems without counting a trial)
+hypothesis_id: H-007
+experiment: expiry_day_structures
+seed: 7
+params:
+  arm: S
+  n_boot: 2000
+  delay_stress: true
+data_snapshot: ~/svetrix-data/derived/h007-snapshot
+cost_model_version: core-packaged-nse-index-option-rates-all-rows-unverified
