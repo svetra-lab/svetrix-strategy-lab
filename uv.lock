@@ -301,7 +301,7 @@ wheels = [
 [[package]]
 name = "svetrix-core"
 version = "0.1.0"
-source = { git = "https://github.com/svetra-lab/svetrix-core?tag=v0.6.0#a39573e63db312ce2d92b38dd47672ee160db581" }
+source = { git = "https://github.com/svetra-lab/svetrix-core?tag=v0.7.0#ce2902ef6e18a3c9f8f8fd3f8dd336a139911ca8" }
 dependencies = [
     { name = "httpx" },
     { name = "polars" },
@@ -328,7 +328,7 @@ dev = [
 requires-dist = [
     { name = "polars", specifier = ">=2.2.0" },
     { name = "pyyaml", specifier = ">=6" },
-    { name = "svetrix-core", git = "https://github.com/svetra-lab/svetrix-core?tag=v0.6.0" },
+    { name = "svetrix-core", git = "https://github.com/svetra-lab/svetrix-core?tag=v0.7.0" },
 ]
 
 [package.metadata.requires-dev]
