@@ -1,0 +1,15 @@
+# H-002 experiment, arm D. One of the two registered trials (hypotheses/H-002.yaml).
+# Built on synthetic data only. No real run has been made. Build the snapshot first (all sessions,
+# not --expiry-day-only):
+#   svetrix-lab prepare-weekly-snapshot --recorded ~/svetrix-data/recorded \
+#       --index-store ~/svetrix-data/store/index_daily --spread-table ~/svetrix-data/derived/spread_table.json \
+#       --out ~/svetrix-data/derived/h002-snapshot
+#   svetrix-lab preflight experiments/E-002-b.yaml        (finds problems without counting a trial)
+hypothesis_id: H-002
+experiment: overnight_intraday_butterfly
+seed: 2
+params:
+  arm: D
+  n_boot: 2000
+data_snapshot: ~/svetrix-data/derived/h002-snapshot
+cost_model_version: core-packaged-nse-index-option-rates-all-rows-unverified
