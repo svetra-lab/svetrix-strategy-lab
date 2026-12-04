@@ -54,6 +54,7 @@ def prepare(
     out_dir: str | Path,
     *,
     last_date: date = LAST_ALLOWED,
+    expiry_day_only: bool = False,
 ) -> dict[str, Any]:
     out = Path(out_dir).expanduser()
     _outside_git(out)
@@ -76,8 +77,11 @@ def prepare(
         dest_dir = out / "candles" / "underlying=NIFTY" / exp_dir.name
         dest_dir.mkdir(parents=True)
         for f in files:
-            if _date_from(f.name, "trade_date=") > last_date:
+            day = _date_from(f.name, "trade_date=")
+            if day > last_date:
                 skipped_late += 1
+                continue
+            if expiry_day_only and day != expiry:
                 continue
             shutil.copyfile(f, dest_dir / f.name)
             copied += 1

@@ -53,6 +53,11 @@ def build_parser() -> argparse.ArgumentParser:
     snap.add_argument("--index-store", required=True, help="index_daily folder from svetrix-data")
     snap.add_argument("--spread-table", required=True, help="table from build-spread-table")
     snap.add_argument("--out", required=True, help="new empty folder outside every repo")
+    snap.add_argument(
+        "--expiry-day-only",
+        action="store_true",
+        help="copy only each expiry's own-day candle file (inputs for H-007)",
+    )
 
     trials = sub.add_parser("trials", help="list every trial for a hypothesis")
     trials.add_argument("hypothesis_id")
@@ -128,7 +133,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{head} median half-spread {med}{flag}")
         elif args.command == "prepare-weekly-snapshot":
             report = weekly_snapshot.prepare(
-                args.recorded, args.index_store, args.spread_table, args.out
+                args.recorded,
+                args.index_store,
+                args.spread_table,
+                args.out,
+                expiry_day_only=args.expiry_day_only,
             )
             for key, value in report.items():
                 print(f"  {key}: {value}")
