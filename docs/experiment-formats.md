@@ -137,6 +137,19 @@ Three fixed technical rules on NIFTY 50 daily bars, long or cash, against buy-an
 
 **Passes only if all hold:** develop and validate Sharpe above the benchmark's, develop maximum drawdown at most 25%, develop annual return above the cash rate, the develop Sharpe still above the benchmark's with the signal acted on one day later and with 20% higher slippage, and the deflated Sharpe ratio at 3 trials at least 0.95. The deflated ratio and PSR are measured against zero, so they can pass while the rule is still behind the benchmark.
 
+## Experiment `static_mix` (H-020)
+A monthly-rebalanced mix of the Nifty 50 total return and GOLDBEES against buy-and-hold of the Nifty. Configs `E-020-a` (arm S, always 50/50) and `E-020-b` (arm F, each half only while that asset is above its 200-day average, otherwise cash). Each is one trial, so H-020 has exactly 2.
+
+| Param | Meaning |
+|---|---|
+| `arm` | `S` or `F` |
+
+Build the inputs first with `svetrix-lab prepare-mix-snapshot --gold <folder of hand-downloaded GOLDBEES CSVs> --index-store <index_daily> --out <new folder>`. Only files ending on or before 2025 are opened. The 100-for-1 unit split of 2019-12-19 is adjusted, and a one-day move above 15% in either series stops the build.
+
+**Fixed in code, as registered:** targets are decided at each month-end close and traded at the next day's close; weights drift between rebalances; each order pays 0.10% STT and 5 basis points of slippage, a buy 0.015% stamp duty, plus Rs 20 brokerage with GST on a Rs 1,00,000 account; the Nifty holding pays 0.10% a year; cash earns 6.0%; the benchmark pays the drag and one purchase. For arm F the Nifty's average is taken on the total-return level. Costs and cash are **assumed**.
+
+**Passes only if all hold:** develop and validate Sharpe above the benchmark's, develop drawdown no worse than the benchmark's, develop annual return above cash, the develop Sharpe still above with rebalances one day later and with 20% more slippage, and the deflated Sharpe ratio at 2 trials at least 0.95 (measured against zero). Gold was chosen knowing it rose in 2024 and 2025, so a pass is weak evidence.
+
 ### Inputs
 Build the snapshot with `svetrix-lab prepare-weekly-snapshot` **without** `--expiry-day-only`, because this test reads every session of each expiry window. The 2025-12-31 cut-off and the hold-out guard are unchanged.
 
