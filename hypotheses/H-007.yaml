@@ -1,0 +1,73 @@
+# Pre-registered 2026-12-04 (TKT-50), before any 2021 to 2023 option price was read.
+# Agenda row H-07 in svetrix-docs/10-strategy-research/research-agenda.md. H-18 (split by settlement
+# rule regime) is handled by registering the Thursday-expiry regime only; the Tuesday regime is not
+# a gate here.
+# The statement is the claim being tested (a positive net result). expected_sign is the architect's
+# prediction of what will be found, and it is negative for arm S and none for arm L (see test).
+id: H-007
+statement: >
+  On regular Thursday NIFTY weekly expiry days, entering at the 09:20 IST bar and holding to cash
+  settlement earns a positive expected net result per trade after an assumed bid-ask spread and every
+  statutory charge, for one lot normalised to 65 units. Two arms are registered and each is judged
+  on its own. Arm S is a short iron butterfly: sell the at-the-money call and put, buy the call and
+  put 100 points further out. Arm L is a long at-the-money straddle. An arm passes if, in the
+  develop window, the mean and the median net result are above zero at the assumed spread and at a
+  spread 20% worse, the bootstrap interval for the mean has its lower end above zero, and the mean
+  at the assumed spread is above zero in at least three of the four calendar years 2021 to 2024.
+mechanism: >
+  Arm S: on expiry day time value decays fast and dealer hedging pins the index near large open
+  interest, so a seller of the at-the-money straddle with wings capped keeps part of the premium.
+  Arm L: if expiry-day premium is cheap against the day's realised move, a buyer is paid for the
+  convexity. The two cannot both be positive on average before costs, so at most one arm can pass.
+  Both can fail, and the prior is that they do: costs on four legs against a few hundred rupees of
+  premium are large (H-10), the entry spread on expiry-day options is wide, the buyer pays the
+  spread twice in effect, and the SEBI base rate is that most individual F&O traders lose.
+metric: >
+  Net result per trade in rupees for one lot of 65 units: the settlement value of the position
+  minus entry premiums paid and received at assumed fills, minus every statutory charge. Reported
+  per arm: mean, median, win rate, worst trade, maximum drawdown of the cumulative result, and the
+  mean by calendar year. Judged with the evaluation harness (alpha 0.05, a spread 20% worse as the
+  stress, circular block bootstrap with block 4 weeks, 2000 resamples), with records at the assumed
+  spread. The random-entry control does not apply, because every expiry is traded.
+test: >
+  Universe: every regular Thursday NIFTY weekly expiry from 2021-01-01 to 2025-08-28 for which the
+  expiry date is a Thursday and is listed as regular by the core expiry table (an expiry moved
+  earlier by a holiday is excluded, and the exclusions are counted). Tuesday expiries from
+  2025-09-02 are not part of the gate. Windows follow ADR-010: develop 2021-01-01 to 2025-06-30;
+  validate 2025-07-01 to 2025-12-31; hold-out 2026-01-01 to 2026-11-30, locked until the owner
+  confirms one run (D-071), and no 2026 row is read. The Thursday regime leaves about 9 expiries in
+  validate, too few to judge, so validate is reported but is not a gate, and the 2025 Tuesday
+  expiries are reported separately and not pooled. Entry: the expiry day itself, decided at the
+  close of the 09:20 IST one-minute bar and filled at the next bar's open, never the same bar. The
+  forward is the strike where the call and put closes at the 09:20 bar are nearest equal, plus
+  call close minus put close; the at-the-money strike is the listed strike nearest the forward.
+  Arm S sells the call and put at that strike and buys the call and put 100 points beyond it. Arm L
+  buys the call and put at that strike. The 09:20 time, the 100-point wings and the expiry-day
+  entry are single fixed choices made before any option price was read, not tuned, and no other
+  value is tested. Fills: a bought leg pays the next bar's open plus the assumed half-spread, a sold
+  leg receives it minus the half-spread, never a candle high or low. The half-spread comes from the
+  spread table measured on recorded quotes by option price band (ADR-012), labelled assumed spread
+  when applied to history, and the report also shows 1.5 times and 2 times. A trade is skipped, and
+  counted in the report, if any of its legs has no candle at the fill bar. Exit: none, held to
+  expiry and settled in cash at intrinsic value against the NIFTY 50 close of the expiry date from
+  the index store. The expiry-day settlement rule is not fully verified (H-18), so this is a proxy
+  and is stated in the report. Costs: the dated rate table of the core cost model per order (two
+  entry orders for arm L, four for arm S, no exit orders), plus the exercise charge on an in-the-money
+  long leg. The cost model is not fully verified (brokerage history, stamp duty and GST are not
+  primary sources), so no result may be called net of verified costs. Lot size: every result is
+  normalised to 65 units, although the contract size in force differed (50, 25 or 75 over the
+  sample). Failure, any one of, for an arm: the develop mean or median net result is not above zero
+  at the assumed spread or at a spread 20% worse; the develop interval for the mean does not have
+  its lower end above zero; the mean is above zero in fewer than three of the four years 2021 to
+  2024. Trial count is 2, one per arm. Limits: about 230 develop trades per arm; expiry-day candles
+  are thin and wide, so the assumed spread is likely too small late in the day but the entry is at
+  09:20; candle opens, highs and lows differ from the exchange's after 2025-02-27 (D-061), which
+  affects only the 2025 part of the sample. Disclosure: before registering the architect had read
+  H-001's results, the H-10 cost floor, SEBI's base rate and the H-003 results on weekly condors held
+  from the first session to expiry for 2024 to 2025. Those trades settled on the same expiry-day
+  index closes and used the same options' earlier candles, so 2024 and 2025 are not unseen for
+  arm S. The 2021 to 2023 option backfill is unseen. Only its structure (52 or 53 expiries per
+  year, 5 sessions per expiry) has been read, and no price, spread or result.
+min_sample: 200
+data_split: develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31 (reported, not a gate), hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: negative
