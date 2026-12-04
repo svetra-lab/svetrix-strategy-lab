@@ -281,3 +281,17 @@ def test_the_shipped_configs_match_the_registered_hypothesis_and_arms():
         assert cfg.experiment == "expiry_day_structures"
         arms.append(ed._check_params(cfg.params)["arm"])
     assert arms == ["S", "L"]
+
+
+def test_preflight_finds_a_missing_cost_rate_before_any_trial_is_counted(tmp_path, monkeypatch):
+    snap = make_snapshot(tmp_path, calm)
+
+    def fee(on, side, turnover):
+        if on < date(2023, 4, 1):
+            raise ed.SvetrixError(f"no stt rate for {on}; add a dated, sourced row")
+        return wc.Fee(STUB_FEE, False, ("stub",))
+
+    monkeypatch.setattr(wc, "default_cost_fn", lambda: fee)
+    problems = ed.preflight({"arm": "S"}, 1, snap)
+    assert len(problems) == 1 and "first 2021-01-07" in problems[0]
+    assert "no stt rate" in problems[0]
