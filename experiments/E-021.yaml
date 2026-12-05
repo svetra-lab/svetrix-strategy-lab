@@ -1,0 +1,14 @@
+# H-021 experiment. The single registered trial (hypotheses/H-021.yaml). The rule has no parameters.
+# Built on synthetic data only. No real run has been made. Build the inputs first:
+#   svetrix-lab fetch-stock-prices --raw ~/svetrix-data/raw/h021 --out ~/svetrix-data/raw/groww-equity-2020-2025
+#   svetrix-lab prepare-stock-snapshot --raw ~/svetrix-data/raw/h021 \
+#       --prices ~/svetrix-data/raw/groww-equity-2020-2025 --index-store ~/svetrix-data/store/index_daily \
+#       --actions ~/svetrix-data/raw/h021/CF-CA-equities-01-01-2019-to-31-12-2025.csv \
+#       --out ~/svetrix-data/derived/h021-snapshot
+#   svetrix-lab preflight experiments/E-021.yaml        (finds problems without counting a trial)
+hypothesis_id: H-021
+experiment: stock_momentum
+seed: 21
+params: {}
+data_snapshot: ~/svetrix-data/derived/h021-snapshot
+cost_model_version: none-equity-costs-assumed-in-code

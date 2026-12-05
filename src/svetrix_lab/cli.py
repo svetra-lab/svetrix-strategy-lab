@@ -9,7 +9,15 @@ from pathlib import Path
 
 from svetrix_core.common.errors import SvetrixError
 
-from svetrix_lab import event_log, mix_snapshot, paper_mix, spreads, weekly_snapshot
+from svetrix_lab import (
+    event_log,
+    mix_snapshot,
+    paper_mix,
+    spreads,
+    stock_data,
+    stock_snapshot,
+    weekly_snapshot,
+)
 from svetrix_lab.evaluation.evaluate import evaluate_file
 from svetrix_lab.experiments import PREFLIGHTS
 from svetrix_lab.formats import load_experiment_config, load_hypothesis
@@ -79,6 +87,17 @@ def build_parser() -> argparse.ArgumentParser:
     event.add_argument("--note", help="one line on what happened")
     event.add_argument("--score", type=int, choices=event_log.SCORES, help="-2 bad to 2 good")
     event.add_argument("--scorer", default="owner", help="who scored it, or a model version")
+
+    fetch = sub.add_parser("fetch-stock-prices", help="Groww daily closes 2020 to 2025 (H-021)")
+    fetch.add_argument("--raw", required=True, help="folder with the hand-downloaded NSE files")
+    fetch.add_argument("--out", required=True, help="folder for one price file per symbol")
+
+    stocks = sub.add_parser("prepare-stock-snapshot", help="inputs for H-021")
+    stocks.add_argument("--raw", required=True)
+    stocks.add_argument("--prices", required=True)
+    stocks.add_argument("--index-store", required=True)
+    stocks.add_argument("--actions", required=True, help="NSE corporate actions CSV")
+    stocks.add_argument("--out", required=True, help="new empty folder outside every repo")
 
     trials = sub.add_parser("trials", help="list every trial for a hypothesis")
     trials.add_argument("hypothesis_id")
@@ -202,6 +221,23 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 for line in event_log.summary(args.log):
                     print(line)
+        elif args.command == "fetch-stock-prices":
+            from svetrix_core.marketdata.groww.client import GrowwClient
+            from svetrix_core.marketdata.groww.credentials import load_credentials
+
+            raw = Path(args.raw).expanduser()
+            symbols = stock_data.all_symbols(
+                stock_data.read_memberships(raw),
+                stock_data.read_renames(raw / "symbolchange.csv"),
+            )
+            client = GrowwClient(load_credentials())
+            print(stock_data.fetch_all(client.get, symbols, Path(args.out).expanduser()))
+        elif args.command == "prepare-stock-snapshot":
+            report = stock_snapshot.prepare(
+                args.raw, args.prices, args.index_store, args.actions, args.out
+            )
+            for key, value in report.items():
+                print(f"  {key}: {value}")
         elif args.command == "trials":
             rows = registry.trials(args.hypothesis_id)
             print(f"{args.hypothesis_id}: {len(rows)} trial(s) counted")
