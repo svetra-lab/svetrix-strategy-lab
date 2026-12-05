@@ -1,6 +1,7 @@
 import io
 import math
 import random
+import statistics
 import zipfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
+from svetrix_lab import low_volatility as lv
 from svetrix_lab import stock_data as sd
 from svetrix_lab import stock_momentum as sm
 from svetrix_lab import stock_snapshot as ss
@@ -271,3 +273,82 @@ def test_the_shipped_config_matches_the_hypothesis():
     assert load_hypothesis(root / "hypotheses" / "H-021.yaml").id == "H-021"
     cfg = load_experiment_config(root / "experiments" / "E-021.yaml")
     assert cfg.hypothesis_id == "H-021" and cfg.experiment == "stock_momentum" and cfg.params == {}
+
+
+# H-022: low volatility, on the same synthetic world
+
+
+def zigzag(step, n=260):
+    return [100.0 * (1 + step * (i % 2)) for i in range(n)]
+
+
+def test_the_calmest_name_ranks_first_and_a_flat_one_is_not_ranked():
+    panel = hand_panel({"WILD": zigzag(0.05), "CALM": zigzag(0.01), "FLAT": zigzag(0.0)})
+    assert lv.ranking(panel, 255, ["WILD", "CALM", "FLAT"]) == ["CALM", "WILD"]
+
+
+def test_volatility_looks_only_at_the_last_251_sessions():
+    early = zigzag(0.2, 40) + zigzag(0.001, 300)
+    steady = zigzag(0.01, 340)
+    panel = hand_panel({"WAS_WILD": early, "STEADY": steady})
+    assert lv.ranking(panel, 330, ["STEADY", "WAS_WILD"]) == ["WAS_WILD", "STEADY"]
+
+
+def test_excess_takes_off_six_percent_a_year():
+    daily = -lv.excess([0.0])[0]
+    assert (1 + daily) ** 252 == pytest.approx(1.06, abs=1e-3)
+    assert statistics.fmean(lv.excess([daily, daily])) == pytest.approx(0.0)
+
+
+def test_each_failure_condition_is_judged_on_its_own():
+    mine = {"develop": {"sharpe": 1.0, "max_drawdown": 0.10}, "validate": {"sharpe": 1.0}}
+    index = {"develop": {"sharpe": 0.5, "max_drawdown": 0.16}, "validate": {"sharpe": 0.5}}
+    assert all(lv.conditions(mine, index, 0.7, 0.9, 0.9).values())
+    equal_drawdown = {**mine, "develop": {"sharpe": 1.0, "max_drawdown": 0.16}}
+    failed = lv.conditions(equal_drawdown, index, 1.0, 0.5, 0.9)
+    assert [k for k, v in failed.items() if not v] == [
+        "develop.sharpe_above_equal_weight",
+        "develop.drawdown_below_nifty",
+        "stress.shifted_execution_keeps_sign",
+    ]
+
+
+def test_low_volatility_end_to_end(tmp_path):
+    raw, prices, store, actions = write_world(tmp_path)
+    ss.prepare(raw, prices, store, actions, tmp_path / "snap")
+    snap = tmp_path / "snap"
+    assert lv.preflight({}, 1, snap) == []
+    assert any("no params" in p for p in lv.preflight({"n": 1}, 1, snap))
+    m = get_experiment("low_volatility")({}, 22, snap).metrics
+    assert m["rebalances"] == 10 and m["develop.average_holdings"] == pytest.approx(15, abs=0.2)
+    assert m["develop.strategy.sharpe"] < m["develop.strategy.sharpe_zero_rate"]
+    assert m["turnover_percent"] > 0 and "year.2025.equal_weight_percent" in m
+    keys = [
+        k
+        for k, v in m.items()
+        if isinstance(v, bool) and k.startswith(("develop.", "validate.", "stress."))
+    ]
+    assert len(keys) == 6 and m["passes_all_failure_conditions"] == all(m[k] for k in keys)
+
+
+def test_low_volatility_uses_nothing_after_the_decision_day(tmp_path):
+    raw, prices, store, actions = write_world(tmp_path)
+    ss.prepare(raw, prices, store, actions, tmp_path / "snap")
+    panel = sm.read_inputs(tmp_path / "snap")
+    i = sorted(panel.members)[2]
+    before = lv.decisions(panel)[i]
+    for name in panel.adj:
+        for j in list(panel.adj[name]):
+            if j > i:
+                panel.adj[name][j] *= 1 + (j % 3)
+                panel.value[name][j] *= 7
+    assert lv.decisions(panel)[i] == before
+
+
+def test_the_h022_config_matches_the_hypothesis():
+    from svetrix_lab.formats import load_experiment_config, load_hypothesis
+
+    root = Path(__file__).resolve().parent.parent
+    assert load_hypothesis(root / "hypotheses" / "H-022.yaml").id == "H-022"
+    cfg = load_experiment_config(root / "experiments" / "E-022.yaml")
+    assert cfg.hypothesis_id == "H-022" and cfg.experiment == "low_volatility" and cfg.params == {}
