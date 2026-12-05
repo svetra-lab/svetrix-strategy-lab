@@ -1,0 +1,13 @@
+# PT-001 paper ledger: one daily update with a Telegram report. Paper only, places no order.
+[Unit]
+Description=Svetrix PT-001 paper ledger update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=svetrix
+WorkingDirectory=/home/svetrix/src/svetrix-strategy-lab
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/svetrix/.local/bin/uv run --no-dev --locked svetrix-lab paper-mix update --telegram /home/svetrix/.config/svetrix
+TimeoutStartSec=600
