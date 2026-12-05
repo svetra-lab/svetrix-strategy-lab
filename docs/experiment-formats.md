@@ -172,6 +172,9 @@ Inputs, in order:
 
 `svetrix-lab preflight` checks structure only: the rebalance dates and that 200 names are eligible on each. It computes no ranking or value.
 
+## Experiment `low_volatility` (H-022)
+The 15 least volatile names of the same 200, twice a year. Config `E-022.yaml`; no parameters, exactly 1 trial. It reads the same snapshot as `stock_momentum` and uses the same universe, execution, costs and comparators. Volatility is over the last 251 sessions. Gate Sharpe ratios are in excess of a 6% cash rate; the zero-rate ones are also reported. Preflight checks structure only.
+
 ## PT-001 paper ledger (`paper-mix`)
 Not an experiment and not a trial: a forward paper record of the plan `PT-001` in the documentation vault. No order is ever placed.
 
