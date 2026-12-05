@@ -326,3 +326,40 @@ def summary(path: str | Path) -> list[str]:
     if last["stopped"]:
         lines.append("STOPPED: review before anything else")
     return lines
+
+
+def _sent_marker(path: Path) -> Path:
+    return path.with_name(path.name + ".sent")
+
+
+def unsent(path: str | Path) -> list[dict[str, Any]]:
+    """Recorded days that no message has reported yet."""
+    target = Path(path).expanduser()
+    _, entries = read_ledger(target)
+    marker = _sent_marker(target)
+    last = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+    return [e for e in entries if e["date"] > last]
+
+
+def mark_sent(path: str | Path, day: str) -> None:
+    _sent_marker(Path(path).expanduser()).write_text(day + "\n", encoding="utf-8")
+
+
+def message(entries: list[dict[str, Any]]) -> str:
+    """What to report about ``entries``, oldest first. Paper figures only."""
+    last = entries[-1]
+    lines = ["PT-001 PAPER record (no real order, nothing to do unless it says STOP)"]
+    for entry in entries:
+        for order in entry["orders"]:
+            lines.append(
+                f"{entry['date']} {entry['reason']}: paper {order['side']} {order['units']} "
+                f"{order['symbol']} at {order['price']}"
+            )
+    lines.append(f"{len(entries)} new day(s), to {last['date']}")
+    lines.append(f"Value Rs {last['value']:,.2f}, benchmark Rs {last['benchmark_value']:,.2f}")
+    lines.append(f"Fall from peak {last['drawdown_percent']}% (stop at 25%)")
+    if last["stop_triggered"]:
+        lines.append("STOP TRIGGERED: the paper holdings are sold at the next close")
+    if last["stopped"]:
+        lines.append("STOPPED: review before anything else")
+    return "\n".join(lines)
