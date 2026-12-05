@@ -1,0 +1,68 @@
+# Pre-registered 2026-12-05 (TKT-77), before any individual stock price series was analysed in the
+# project. A new agenda row, H-21, in svetrix-docs/10-strategy-research/research-agenda.md.
+# The statement is the claim being tested. expected_sign is the architect's prediction, negative.
+id: H-021
+statement: >
+  Holding the 15 highest-momentum names among the 200 most traded NSE company shares, as those
+  shares stood on each rebalance date, rebalanced each June and December, earns a higher net Sharpe
+  ratio than both buy-and-hold of the Nifty 50 total return and an equal-weight portfolio of the
+  same 200 names, after Indian delivery costs, with a maximum drawdown no worse than 25%.
+mechanism: >
+  Investors under-react to news, so stocks that rose relative to their own volatility over the past
+  six and twelve months tend to keep doing better for some months. The effect is documented for
+  India mostly before costs. It can fail: momentum crashes after sharp reversals (the Nifty200
+  Momentum 30 index fell about twice as far as the Nifty 50 from September 2024), a 15-stock
+  portfolio is concentrated, delivery costs on small positions are close to 1% a round trip, and
+  the tested years are short.
+metric: >
+  Net annualised Sharpe ratio (daily net returns, zero risk-free rate), annual return, maximum
+  drawdown, turnover and charges, for the strategy and both comparators, in develop and validate,
+  and the mean return by calendar year. Also reported, not gated: the Sharpe with a 6.0% cash rate
+  subtracted, the probability that the Sharpe exceeds the Nifty 50's (PSR against it), and the
+  result with a total loss instead of the haircut for names that stop trading.
+test: >
+  Membership: on each rebalance decision date (the last session of June and of December, from
+  31 December 2020 to 30 June 2025) the candidates are the series EQ company shares (ISIN starting
+  INE, so funds are excluded) in that day's NSE equity bhavcopy, downloaded by hand. The universe is
+  the 200 with the largest median daily traded value (close times volume) over the 125 sessions
+  ending on the decision date, among candidates with at least 200 sessions of prices in the last
+  251. Prices: daily closes from the Groww API (D-118), 2020-01-01 to 2025-12-31 only, adjusted for
+  splits and bonus issues from NSE's corporate actions list, with renames joined from NSE's symbol
+  change list, both downloaded by hand. A one-day move beyond 40% that no listed action explains
+  removes the name from any universe whose lookback contains it and is listed before the run; a
+  move on a held name is taken as real. Dividends are not included in the strategy or in the
+  equal-weight comparator (the Nifty 50 total return does include them, which counts against the
+  strategy). Score, following the published momentum-index method with no tuning: the returns over
+  the last 125 and 251 sessions, each divided by the annualised standard deviation of daily log
+  returns over the last 251 sessions, each turned into a z-score across the universe, then averaged
+  with equal weight. Portfolio: 15 names. At a rebalance a held name is kept while its rank is 23 or
+  better and sold otherwise; freed money buys the highest ranked names not held, in equal parts,
+  until 15 are held; retained names are not re-weighted. The first portfolio is bought in equal
+  parts. A name whose price exceeds its allocation is skipped for the next rank. Whole shares only,
+  Rs 1,00,000 starting capital, cash earns nothing. Execution at the close of the session after the
+  decision date, with 10 basis points of slippage against each order. Costs per order: brokerage
+  the lower of Rs 20 and 0.1% with a Rs 5 minimum, STT 0.1% on buys and sells, stamp duty 0.015% on
+  buys, exchange charge 0.00307%, SEBI fee Rs 10 per crore, depository charge Rs 20 on each sale,
+  GST 18% on brokerage, exchange, SEBI and depository charges. These rates are unverified secondary
+  figures. A held name with no price for 20 sessions is sold at its last close less 25%. Windows
+  follow ADR-010: develop 2021-01-01 to 2025-06-30; validate 2025-07-01 to 2025-12-31; no 2026
+  price is requested. Failure, any one of: develop net Sharpe not above the Nifty 50 total
+  return's; develop net Sharpe not above the equal-weight universe's; validate net Sharpe not above
+  the Nifty 50 total return's; develop maximum drawdown above 25%; net return above the Nifty 50
+  total return in fewer than three of the four calendar years 2021 to 2024; the develop Sharpe not
+  above the Nifty 50's when every execution is one session later, or when slippage is 20 basis
+  points. Trial count is 1: one rule, with 15 names, rank 23, the two lookbacks and the half-yearly
+  schedule fixed now and no other value tested. Taxes are not modelled. Limits: about 4.5 years of
+  develop data, mostly a rising market and without a 2020-style crash, so a pass would be modest
+  evidence for paper trading only; one trial gives no deflated Sharpe ratio; the point-in-time
+  universe comes from a single day's bhavcopy per rebalance, so names that were suspended that day
+  are missed; price history of the Groww API for failed names has been probed for a few symbols
+  only. Disclosure: before registering, the architect had read the results of H-001, H-003, H-007,
+  H-002, H-011, H-004 and H-020 and two outside-evidence scans quoting momentum backtests, knows
+  from general knowledge that Indian momentum did well from 2021 to 2024 and poorly in 2025, and has
+  seen Momentum 30 index figures to November 2026 quoted by another session. A probe printed a few
+  January 2020, January 2021, July 2021 and late 2021 closes of about fifteen stocks to see what
+  the API serves. No stock universe, ranking or portfolio result has been computed.
+min_sample: 9
+data_split: develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: negative
