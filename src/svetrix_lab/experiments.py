@@ -142,6 +142,18 @@ def _static_mix_preflight(params: dict[str, Any], seed: int, snapshot: Path) -> 
     return preflight(params, seed, snapshot)
 
 
+def _stock_momentum(params: dict[str, Any], seed: int, snapshot: Path) -> ExperimentResult:
+    from svetrix_lab.stock_momentum import run
+
+    return run(params, seed, snapshot)
+
+
+def _stock_momentum_preflight(params: dict[str, Any], seed: int, snapshot: Path) -> list[str]:
+    from svetrix_lab.stock_momentum import preflight
+
+    return preflight(params, seed, snapshot)
+
+
 EXPERIMENTS: dict[str, Callable[[dict[str, Any], int, Path], ExperimentResult]] = {
     "trivial_mean": trivial_mean,
     "vix_variance_premium": _vix_variance_premium,
@@ -152,6 +164,7 @@ EXPERIMENTS: dict[str, Callable[[dict[str, Any], int, Path], ExperimentResult]] 
     "factor_rotation": _factor_rotation,
     "technical_rules": _technical_rules,
     "static_mix": _static_mix,
+    "stock_momentum": _stock_momentum,
 }
 
 # Optional checks that find a problem without computing any result and without counting a trial.
@@ -162,6 +175,7 @@ PREFLIGHTS: dict[str, Callable[[dict[str, Any], int, Path], list[str]]] = {
     "factor_rotation": _factor_rotation_preflight,
     "technical_rules": _technical_rules_preflight,
     "static_mix": _static_mix_preflight,
+    "stock_momentum": _stock_momentum_preflight,
 }
 
 
