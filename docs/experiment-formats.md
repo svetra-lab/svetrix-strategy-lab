@@ -160,6 +160,18 @@ Build the snapshot with `svetrix-lab prepare-weekly-snapshot` **without** `--exp
 `svetrix-lab build-spread-table <depth_dir> --out <file>` builds the half-spread by option price band from recorded order-book depth (best bid and ask, sane books only). A band with fewer than 30 snapshots borrows the nearest populated one, the wider on a tie. `svetrix-lab prepare-weekly-snapshot` copies the candles, the NIFTY 50 closes and the spread table into one folder the manifest can hash. **It leaves out every row after 2025-12-31**, so the 2026 hold-out cannot reach the experiment. Build both outside every repository.
 
 
+## Experiment `stock_momentum` (H-021)
+Twice-yearly momentum on the 200 most traded NSE company shares as they stood on each rebalance date. Config `E-021.yaml`; the rule has no parameters and H-021 has exactly 1 trial.
+
+Inputs, in order:
+1. NSE files downloaded **by hand**: the equity bhavcopy of each rebalance date, `symbolchange.csv`, and the corporate actions CSV.
+2. `svetrix-lab fetch-stock-prices --raw <folder> --out <prices>`: daily closes 2020 to 2025 from the Groww API, read only, one file per symbol, resumable, about five hours. No 2026 date is requested.
+3. `svetrix-lab prepare-stock-snapshot --raw ... --prices ... --index-store ... --actions ... --out <new folder>`: joins renames, applies splits and bonuses only where the raw prices show them, and lists in `flags.json` every action applied or not seen, every unexplained move beyond 40% and every company with no prices. Read that file before a run.
+
+**Not adjusted:** rights issues, demergers and dividends. The strategy and the equal-weight comparator are price only; the Nifty comparator includes dividends.
+
+`svetrix-lab preflight` checks structure only: the rebalance dates and that 200 names are eligible on each. It computes no ranking or value.
+
 ## PT-001 paper ledger (`paper-mix`)
 Not an experiment and not a trial: a forward paper record of the plan `PT-001` in the documentation vault. No order is ever placed.
 
