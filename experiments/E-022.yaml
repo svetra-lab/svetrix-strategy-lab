@@ -1,0 +1,9 @@
+# H-022 experiment. The single registered trial (hypotheses/H-022.yaml). The rule has no parameters.
+# Built on synthetic data only. No real run has been made. Uses the H-021 snapshot (see E-021.yaml).
+#   svetrix-lab preflight experiments/E-022.yaml        (finds problems without counting a trial)
+hypothesis_id: H-022
+experiment: low_volatility
+seed: 22
+params: {}
+data_snapshot: ~/svetrix-data/derived/h021-snapshot
+cost_model_version: none-equity-costs-assumed-in-code
