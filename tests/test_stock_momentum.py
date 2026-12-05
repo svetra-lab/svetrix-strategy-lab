@@ -71,6 +71,10 @@ def test_action_factors():
         == 5
     )
     assert ss.action_factor("Bonus 1:1") == 2 and ss.action_factor(" Bonus  1:4") == 1.25
+    # NSE writes some with a hyphen; bonuses paid in debentures or preference shares stay unread
+    assert ss.action_factor("Bonus- 1:2") == 1.5
+    assert ss.action_factor("Scheme Of Arrangement - Bonus Ncrps 1:10") is None
+    assert ss.action_factor("Bonus - 1 Debenture For 1 Equity Share Held") is None
     assert (
         ss.action_factor("Consolidation Of Equity Shares From Re 1 Per Share To Rs 10 Per Share")
         == 0.1
