@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from svetrix_lab import paper_mix as pm
+from svetrix_lab import telegram
 from svetrix_lab.cli import main
 
 
@@ -136,3 +137,83 @@ def test_the_ledger_must_be_outside_a_repository_and_the_cli_works(tmp_path, cap
     assert main([*reg, "init", *ledger, "--start", "2026-12-29"]) == 0
     assert "no day recorded" in capsys.readouterr().out
     assert main([*reg, "status", *ledger]) == 0
+
+
+TOKEN = "123456:" + "a" * 35
+
+
+def telegram_folder(tmp_path, token=TOKEN, chat="42"):
+    (tmp_path / "telegram-bot-token").write_text(token + "\n")
+    (tmp_path / "telegram-chat-id").write_text(chat + "\n")
+    return tmp_path
+
+
+def test_a_message_is_posted_to_the_one_chat_and_errors_never_show_the_token(tmp_path):
+    config = telegram.load_config(telegram_folder(tmp_path))
+    assert TOKEN not in repr(config)
+    sent = []
+
+    def ok(url, body):
+        sent.append((url, body))
+        return b'{"ok": true}'
+
+    telegram.send(config, "x" * 5000, post=ok)
+    assert sent[0][0].endswith(f"bot{TOKEN}/sendMessage")
+    assert b"chat_id=42" in sent[0][1] and sent[0][1].endswith(
+        b"text=" + b"x" * telegram.MAX_LENGTH
+    )
+
+    def boom(url, body):
+        raise OSError(url)
+
+    for post in (boom, lambda u, b: b'{"ok": false}'):
+        with pytest.raises(telegram.TelegramError) as caught:
+            telegram.send(config, "hello", post=post)
+        assert TOKEN not in str(caught.value) and caught.value.__cause__ is None
+    with pytest.raises(telegram.TelegramError, match="look right"):
+        telegram.load_config(telegram_folder(tmp_path, token="nonsense"))
+
+
+def test_days_are_reported_once_and_a_failed_send_is_retried_next_time(tmp_path, monkeypatch):
+    ledger = tmp_path / "paper" / "pt.jsonl"
+    pm.init(ledger, date(2026, 1, 4))
+    config_dir = telegram_folder(tmp_path)
+    prices = {date(2026, 1, 4): (290.0, 100.0), date(2026, 1, 5): (291.0, 101.0)}
+
+    def fetch(symbol, first, last):
+        column = 0 if symbol == "NIFTYBEES" else 1
+        return {d: v[column] for d, v in prices.items() if first <= d <= last}
+
+    monkeypatch.setattr(pm, "groww_fetch", lambda: fetch)
+    sent, down = [], [True]
+
+    def send(config, text):
+        if down[0]:
+            raise telegram.TelegramError("down")
+        sent.append(text)
+
+    monkeypatch.setattr(telegram, "send", send)
+    args = ["paper-mix", "update", "--ledger", str(ledger), "--telegram", str(config_dir)]
+    args = ["--registry", str(tmp_path / "r.sqlite"), *args]
+    assert main(args) != 0 and len(pm.unsent(ledger)) == 2
+    down[0] = False
+    assert main(args) == 0 and len(sent) == 1
+    assert "2 new day(s)" in sent[0] and "paper buy" in sent[0] and pm.unsent(ledger) == []
+    assert main(args) == 0 and len(sent) == 1
+
+
+def test_a_failed_update_is_reported_without_foreign_error_text(tmp_path, monkeypatch):
+    ledger = tmp_path / "paper" / "pt.jsonl"
+    pm.init(ledger, date(2026, 1, 4))
+
+    def broken():
+        raise RuntimeError("secret-in-url")
+
+    monkeypatch.setattr(pm, "groww_fetch", broken)
+    sent = []
+    monkeypatch.setattr(telegram, "send", lambda config, text: sent.append(text))
+    args = ["--registry", str(tmp_path / "r.sqlite"), "paper-mix", "update"]
+    args += ["--ledger", str(ledger), "--telegram", str(telegram_folder(tmp_path))]
+    with pytest.raises(RuntimeError):
+        main(args)
+    assert "FAILED" in sent[0] and "secret" not in sent[0]

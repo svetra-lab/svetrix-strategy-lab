@@ -16,6 +16,7 @@ from svetrix_lab import (
     spreads,
     stock_data,
     stock_snapshot,
+    telegram,
     weekly_snapshot,
 )
 from svetrix_lab.evaluation.evaluate import evaluate_file
@@ -74,9 +75,12 @@ def build_parser() -> argparse.ArgumentParser:
     mix.add_argument("--out", required=True, help="new empty folder outside every repo")
 
     paper = sub.add_parser("paper-mix", help="PT-001 paper ledger (no orders are placed)")
-    paper.add_argument("action", choices=("init", "update", "status"))
+    paper.add_argument("action", choices=("init", "update", "status", "test-message"))
     paper.add_argument("--ledger", default="~/svetrix-data/paper/pt-001.jsonl")
     paper.add_argument("--start", help="init only: first day to record, YYYY-MM-DD")
+    paper.add_argument(
+        "--telegram", help="folder holding the bot token and chat id; report new days and failures"
+    )
 
     event = sub.add_parser("event", help="EL-001 event log: add an entry or list the log")
     event.add_argument("action", choices=("add", "list"))
@@ -102,6 +106,25 @@ def build_parser() -> argparse.ArgumentParser:
     trials = sub.add_parser("trials", help="list every trial for a hypothesis")
     trials.add_argument("hypothesis_id")
     return parser
+
+
+def _paper_update(ledger: str, folder: str | None) -> list[dict]:
+    """Update the ledger. With ``folder``, report unsent days, or the failure, to Telegram."""
+    config = telegram.load_config(folder) if folder else None
+    try:
+        added = paper_mix.update(ledger, paper_mix.groww_fetch(), datetime.now(UTC))
+    except Exception as exc:
+        if config:
+            # only our own messages are safe to repeat; others are named by type
+            detail = str(exc) if isinstance(exc, paper_mix.PaperError) else type(exc).__name__
+            telegram.send(config, f"PT-001 update FAILED, nothing new recorded: {detail}")
+        raise
+    if config:
+        pending = paper_mix.unsent(ledger)
+        if pending:
+            telegram.send(config, paper_mix.message(pending))
+            paper_mix.mark_sent(ledger, pending[-1]["date"])
+    return added
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -186,12 +209,18 @@ def main(argv: list[str] | None = None) -> int:
             for key, value in report.items():
                 print(f"  {key}: {value}")
         elif args.command == "paper-mix":
+            if args.action == "test-message":
+                if not args.telegram:
+                    raise paper_mix.PaperError("test-message needs --telegram")
+                telegram.send(telegram.load_config(args.telegram), "PT-001 test message (paper)")
+                print("sent")
+                return 0
             if args.action == "init":
                 if not args.start:
                     raise paper_mix.PaperError("init needs --start YYYY-MM-DD")
                 paper_mix.init(args.ledger, date.fromisoformat(args.start))
             elif args.action == "update":
-                added = paper_mix.update(args.ledger, paper_mix.groww_fetch(), datetime.now(UTC))
+                added = _paper_update(args.ledger, args.telegram)
                 print(f"recorded {len(added)} new day(s)")
                 for entry in added:
                     for order in entry["orders"]:
