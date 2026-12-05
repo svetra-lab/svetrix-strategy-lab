@@ -33,7 +33,7 @@ UNEXPLAINED_UP, UNEXPLAINED_DOWN = 1.4, 0.6
 _FACE = re.compile(
     r"(?:split|consolidat).*?from\s+r[se]\.?\s*([\d.]+).*?to\s+r[se]\.?\s*([\d.]+)", re.I
 )
-_BONUS = re.compile(r"bonus\s*(\d+)\s*:\s*(\d+)", re.I)
+_BONUS = re.compile(r"bonus[\s-]*(\d+)\s*:\s*(\d+)", re.I)
 
 
 class StockSnapshotError(SvetrixError):
