@@ -170,3 +170,13 @@ svetrix-lab paper-mix status
 ```
 
 The ledger (default `~/svetrix-data/paper/pt-001.jsonl`) is hash-chained and append-only, and `update` catches up on missed days, so it can be run whenever convenient. Closes come from the Groww API, read only; a day counts as complete after 18:00 IST. `update` stops and records nothing if only one of the two closes exists or a price moves more than 15% in a day (a unit split needs a human decision). The charge rates in the code are **unverified** secondary figures, and each entry says so.
+
+## EL-001 event log (`event`)
+Not an experiment. A forward, append-only record of events for tests that come later. Entries are typed by hand; the tool sets the time and chains the hashes. No price or outcome is stored.
+
+```
+svetrix-lab event add --symbol INFY --kind results --source "<link>" --note "profit above last year" --score 1
+svetrix-lab event list
+```
+
+`kind` is `results`, `insider`, `news` or `other`. `score` is -2 (clearly bad) to 2 (clearly good), judged when seen. The default log is `~/svetrix-data/paper/events.jsonl`.
