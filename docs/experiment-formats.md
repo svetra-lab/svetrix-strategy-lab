@@ -184,6 +184,8 @@ svetrix-lab paper-mix update                    # records every complete day not
 svetrix-lab paper-mix status
 ```
 
+`update --telegram <folder>` also sends the days not yet reported, and any failure, to one Telegram chat; `test-message --telegram <folder>` checks the setup. The folder holds `telegram-bot-token` and `telegram-chat-id`, written by hand and kept outside every repository. Nothing is read from Telegram. `ops/` has the systemd units that run this daily; keep exactly one machine writing the ledger.
+
 The ledger (default `~/svetrix-data/paper/pt-001.jsonl`) is hash-chained and append-only, and `update` catches up on missed days, so it can be run whenever convenient. Closes come from the Groww API, read only; a day counts as complete after 18:00 IST. `update` stops and records nothing if only one of the two closes exists or a price moves more than 15% in a day (a unit split needs a human decision). The charge rates in the code are **unverified** secondary figures, and each entry says so.
 
 ## EL-001 event log (`event`)
