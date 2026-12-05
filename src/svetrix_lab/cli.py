@@ -9,7 +9,7 @@ from pathlib import Path
 
 from svetrix_core.common.errors import SvetrixError
 
-from svetrix_lab import mix_snapshot, paper_mix, spreads, weekly_snapshot
+from svetrix_lab import event_log, mix_snapshot, paper_mix, spreads, weekly_snapshot
 from svetrix_lab.evaluation.evaluate import evaluate_file
 from svetrix_lab.experiments import PREFLIGHTS
 from svetrix_lab.formats import load_experiment_config, load_hypothesis
@@ -69,6 +69,16 @@ def build_parser() -> argparse.ArgumentParser:
     paper.add_argument("action", choices=("init", "update", "status"))
     paper.add_argument("--ledger", default="~/svetrix-data/paper/pt-001.jsonl")
     paper.add_argument("--start", help="init only: first day to record, YYYY-MM-DD")
+
+    event = sub.add_parser("event", help="EL-001 event log: add an entry or list the log")
+    event.add_argument("action", choices=("add", "list"))
+    event.add_argument("--log", default="~/svetrix-data/paper/events.jsonl")
+    event.add_argument("--symbol", help="NSE symbol, for example RELIANCE")
+    event.add_argument("--kind", choices=event_log.KINDS)
+    event.add_argument("--source", help="where you saw it: a link or a name")
+    event.add_argument("--note", help="one line on what happened")
+    event.add_argument("--score", type=int, choices=event_log.SCORES, help="-2 bad to 2 good")
+    event.add_argument("--scorer", default="owner", help="who scored it, or a model version")
 
     trials = sub.add_parser("trials", help="list every trial for a hypothesis")
     trials.add_argument("hypothesis_id")
@@ -172,6 +182,26 @@ def main(argv: list[str] | None = None) -> int:
                         )
             for line in paper_mix.summary(args.ledger):
                 print(line)
+        elif args.command == "event":
+            if args.action == "add":
+                missing = [n for n in ("symbol", "kind", "source", "note") if not getattr(args, n)]
+                if missing or args.score is None:
+                    raise event_log.EventLogError(
+                        "add needs --symbol, --kind, --source, --note and --score"
+                    )
+                entry = event_log.add(
+                    args.log,
+                    symbol=args.symbol,
+                    kind=args.kind,
+                    source=args.source,
+                    note=args.note,
+                    score=args.score,
+                    scorer=args.scorer,
+                )
+                print(f"recorded #{entry['n']} at {entry['seen_at']}")
+            else:
+                for line in event_log.summary(args.log):
+                    print(line)
         elif args.command == "trials":
             rows = registry.trials(args.hypothesis_id)
             print(f"{args.hypothesis_id}: {len(rows)} trial(s) counted")
