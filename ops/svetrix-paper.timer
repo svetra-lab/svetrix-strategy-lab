@@ -1,0 +1,10 @@
+# 13:00 UTC is 18:30 IST, after a day's candle counts as complete (18:00 IST).
+[Unit]
+Description=Daily PT-001 paper ledger update
+
+[Timer]
+OnCalendar=*-*-* 13:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
