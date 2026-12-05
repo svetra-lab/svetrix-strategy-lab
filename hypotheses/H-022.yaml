@@ -1,0 +1,60 @@
+# Pre-registered 2026-12-06 (TKT-80), after the H-021 result was seen and before any volatility
+# ranking or low-volatility portfolio result was computed. A new agenda row, H-22, in
+# svetrix-docs/10-strategy-research/research-agenda.md.
+# The statement is the claim being tested. expected_sign is the architect's prediction, negative.
+id: H-022
+statement: >
+  Holding the 15 least volatile names among the 200 most traded NSE company shares, as those shares
+  stood on each rebalance date, rebalanced each June and December, earns a higher net Sharpe ratio
+  in excess of cash than both buy-and-hold of the Nifty 50 total return and an equal-weight
+  portfolio of the same 200 names, after Indian delivery costs, with a smaller maximum drawdown
+  than the Nifty 50 total return.
+mechanism: >
+  Many investors cannot or will not borrow and reach for volatile, lottery-like shares instead,
+  which leaves calm shares priced to give more return per unit of risk. It can fail: calm shares
+  lag in strong rising markets, they cluster in a few sectors (consumer, pharmaceutical), a 15-stock
+  portfolio is concentrated, past volatility can change, and the tested years are short.
+metric: >
+  Net annualised Sharpe ratio of daily net returns in excess of a 6.0% a year cash rate, annual
+  return, maximum drawdown, turnover and charges, for the strategy and both comparators, in develop
+  and validate, and the return by calendar year. Also reported, not gated: the Sharpe with a zero
+  risk-free rate, the probability that the Sharpe exceeds the Nifty 50's (PSR against it), and the
+  result with a total loss instead of the haircut for names that stop trading.
+test: >
+  Universe, data and execution are those of H-021, unchanged, using the same hand-downloaded NSE
+  files, Groww daily closes (2020-01-01 to 2025-12-31 only) and snapshot rules: candidates are
+  series EQ company shares (ISIN starting INE) in the bhavcopy of each decision date (the last
+  session of June and of December, 31 December 2020 to 30 June 2025); the universe is the 200 with
+  the largest median daily traded value over the 125 sessions ending on the decision date, among
+  candidates with at least 200 sessions of prices in the last 251; splits and bonus issues are
+  adjusted, renames joined, and a name with an unexplained one-day move beyond 40% in its lookback
+  is removed. Score: the annualised standard deviation of daily log returns over the last 251
+  sessions, lowest first. No other input and no sector limit. Portfolio: 15 names, equal money at
+  the first purchase. At a rebalance a held name is kept while its rank is 23 or better and sold
+  otherwise; freed money buys the highest ranked names not held, in equal parts, until 15 are held;
+  retained names are not re-weighted. A name whose price exceeds its allocation is skipped for the
+  next rank. Whole shares only, Rs 1,00,000 starting capital, held cash earns nothing. Execution at
+  the close of the session after the decision date with 10 basis points of slippage against each
+  order. Costs per order are those written in H-021 (unverified secondary figures). A held name
+  with no price for 20 sessions is sold at its last close less 25%. Dividends are not included in
+  the strategy or in the equal-weight comparator; the Nifty 50 total return includes them. Windows
+  follow ADR-010: develop 2021-01-01 to 2025-06-30; validate 2025-07-01 to 2025-12-31; no 2026
+  price is requested. Failure, any one of, all Sharpe ratios in excess of 6.0% cash: develop Sharpe
+  not above the Nifty 50 total return's; develop Sharpe not above the equal-weight universe's;
+  validate Sharpe not above the Nifty 50 total return's; develop maximum drawdown not smaller than
+  the Nifty 50 total return's; the develop Sharpe not above the Nifty 50's when every execution is
+  one session later, or when slippage is 20 basis points. Trial count is 1: one rule, with the
+  251-session lookback, 15 names, rank 23 and the half-yearly schedule fixed now and no other value
+  tested. Taxes are not modelled. Limits: about 4.5 years of develop data without a 2020-style
+  crash; the same years were used for H-021, so this is not unseen data and a pass would justify
+  paper trading only; one trial gives no deflated Sharpe ratio; demergers and rights issues are not
+  adjusted. Disclosure: this idea was proposed after seeing that H-021's momentum portfolio fell
+  38.9% in develop, against 16.4% for the Nifty 50 and 24.8% for equal weight. The architect has
+  seen H-021's develop and validate figures for the Nifty 50 and equal-weight comparators, which
+  are the bars used here, and H-011's factor-index results, which included a low-volatility index,
+  and has general knowledge of how Indian low-volatility indices have behaved. The H-021 data checks
+  printed which names a move beyond 40% removed from the universe and a few prices. No volatility
+  ranking or low-volatility portfolio result has been computed.
+min_sample: 9
+data_split: develop 2021-01-01 to 2025-06-30, validate 2025-07-01 to 2025-12-31, hold-out 2026-01-01 to 2026-11-30 (ADR-010)
+expected_sign: negative
